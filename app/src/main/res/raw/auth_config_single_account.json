@@ -1,0 +1,16 @@
+{
+  "client_id": "SUSTITUIR_POR_CLIENT_ID",
+  "authorization_user_agent": "DEFAULT",
+  "redirect_uri": "msauth://es.riegocerca.maps/SUSTITUIR_POR_HASH_DE_FIRMA_URL_ENCODED",
+  "account_mode": "SINGLE",
+  "broker_redirect_uri_registered": false,
+  "authorities": [
+    {
+      "type": "AAD",
+      "audience": {
+        "type": "AzureADandPersonalMicrosoftAccount",
+        "tenant_id": "common"
+      }
+    }
+  ]
+}

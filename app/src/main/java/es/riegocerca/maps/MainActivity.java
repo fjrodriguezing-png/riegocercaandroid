@@ -154,11 +154,10 @@ public class MainActivity extends Activity {
             try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
                 out.write(pendingIncidentPdf);
                 out.flush();
-                File shareFile = new File(getCacheDir(), "incidencia_crnl.pdf");
-                try (FileOutputStream cacheOut = new FileOutputStream(shareFile)) {
-                    cacheOut.write(pendingIncidentPdf);
-                }
-                Uri shareUri = Uri.parse("content://" + getPackageName() + ".incidentfiles/incidencia_crnl.pdf");
+                Uri shareUri = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(shareUri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                } catch (Exception ignored) { }
                 incidentResult("PDF guardado. Abriendo WhatsApp con el PDF adjunto…");
                 sendWhatsAppMessage(pendingIncidentMessage, shareUri);
             } catch (Exception e) {
@@ -199,6 +198,7 @@ public class MainActivity extends Activity {
                     save.addCategory(Intent.CATEGORY_OPENABLE);
                     save.setType("application/pdf");
                     save.putExtra(Intent.EXTRA_TITLE, safe + ".pdf");
+                    save.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                     startActivityForResult(save, SAVE_INCIDENT_PDF);
                 } catch (Exception e) {
                     incidentResult("No se pudo crear la ficha: " + e.getMessage());

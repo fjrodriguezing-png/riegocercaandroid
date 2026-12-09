@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
                 new IncidentBridge(),
                 "AndroidIncident"
         );
+        w.addJavascriptInterface(new AdminAuthBridge(this,w), "AndroidAdminAuth");
 
         w.setWebViewClient(new WebViewClient() {
             @Override

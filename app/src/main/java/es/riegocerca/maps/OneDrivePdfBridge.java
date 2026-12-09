@@ -123,6 +123,5 @@ public final class OneDrivePdfBridge {
     private static String safe(String s) { return s == null ? "error desconocido" : s; }
 }
 dependencies {
-    implementation 'com.microsoft.identity.client:msal:8.3.0'
-    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
 }

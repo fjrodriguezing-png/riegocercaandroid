@@ -3,3 +3,11 @@ android { namespace 'es.riegocerca.maps'; compileSdk 35
  defaultConfig { applicationId 'es.riegocerca.maps'; minSdk 24; targetSdk 35; versionCode 30; versionName '1.0.2' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+// Google Services is activated when the Firebase Android config is present.
+if (file('google-services.json').exists()) { apply plugin: 'com.google.gms.google-services' }
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:33.16.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "427613355596",
+    "project_id": "comunidad-regantes-nova-limia",
+    "storage_bucket": "comunidad-regantes-nova-limia.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:427613355596:android:fbfffb07dc6b768e60bee9",
+        "android_client_info": {
+          "package_name": "es.riegocerca.maps"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5Rlygq_lS2U0HKMqAi99thqdRMmUYgXk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

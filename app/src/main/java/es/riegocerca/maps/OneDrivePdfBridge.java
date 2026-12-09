@@ -122,6 +122,3 @@ public final class OneDrivePdfBridge {
     }
     private static String safe(String s) { return s == null ? "error desconocido" : s; }
 }
-dependencies {
-
-}

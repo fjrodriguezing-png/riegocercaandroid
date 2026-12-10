@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
         );
         w.addJavascriptInterface(new AdminAuthBridge(this,w), "AndroidAdminAuth");
         w.addJavascriptInterface(new IncidentsBridge(this,w), "AndroidIncidents");
-
+Toast.makeText(this, "Módulo de incidencias registrado", Toast.LENGTH_LONG).show();
         w.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(

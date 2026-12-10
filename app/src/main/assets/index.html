@@ -179,10 +179,28 @@ render();
  function render(){list.replaceChildren();const chosen=filter.value;const items=incidents.filter(x=>chosen==='all'||x.status===chosen);if(!items.length){const p=document.createElement('p');p.textContent='No hay incidencias disponibles para este filtro.';list.append(p);return}
  items.slice(0,200).forEach(x=>{const box=document.createElement('article');box.style.cssText='border:1px solid #a9b7c6;border-radius:10px;padding:12px;margin:8px 0';
  const title=document.createElement('strong');title.textContent='Incidencia '+text(x.id);box.append(title);
- for(const [label,val] of [['Estado',x.status],['Elemento',x.elemento],['Descripción',x.descripcion],['Responsable',x.responsable]]){const p=document.createElement('p');p.textContent=label+': '+text(val||'Sin asignar');box.append(p)}
- if(x.status==='pendiente'){const b=document.createElement('button');b.type='button';b.textContent='ASUMIR INCIDENCIA';b.addEventListener('click',()=>{if(!bridge()||typeof bridge().assume!=='function'){status.textContent='La sincronización de incidencias todavía no está conectada.';return}b.disabled=true;bridge().assume(text(x.id))});box.append(b)}list.append(box)})}
+ for(const [label,val] of [['Estado',x.status],['Elemento',x.elemento],['Descripción',x.descripcion],['Responsable',x.responsable],['Observaciones',x.observaciones]]){const p=document.createElement('p');p.textContent=label+': '+text(val||'Sin asignar');box.append(p)}
+ if(x.status==='pendiente'){const b=document.createElement('button');b.type='button';b.textContent='ASUMIR INCIDENCIA';b.addEventListener('click',()=>{if(!bridge()||typeof bridge().assume!=='function'){status.textContent='La sincronización de incidencias todavía no está conectada.';return}b.disabled=true;bridge().assume(text(x.id))});box.append(b)}
+ if(x.status==='asumida'||x.status==='en_reparacion'){
+   const notes=document.createElement('textarea');notes.placeholder='Observaciones de reparación (máximo 2000 caracteres)';notes.maxLength=2000;notes.rows=3;notes.style.cssText='display:block;width:100%;max-width:100%;margin:10px 0';notes.value=text(x.observaciones);box.append(notes);
+   const action=document.createElement('button');action.type='button';action.textContent=x.status==='asumida'?'INICIAR REPARACIÓN':'MARCAR COMO SOLUCIONADA';
+   action.addEventListener('click',()=>{
+     const repair=window.AndroidRepair;
+     if(!repair||typeof repair.changeStatus!=='function'){status.textContent='El módulo de reparaciones no está conectado.';return}
+     action.disabled=true;status.textContent='Guardando cambio…';
+     try{repair.changeStatus(text(x.id),x.status==='asumida'?'en_reparacion':'solucionada',notes.value)}
+     catch(e){action.disabled=false;status.textContent='No se pudo solicitar el cambio de estado.'}
+   });box.append(action)
+ }
+ list.append(box)})}
  window.CRNLIncidentsResult=function(payload){try{const result=typeof payload==='string'?JSON.parse(payload):payload;if(!result||result.ok!==true||!Array.isArray(result.items)){incidents=[];status.textContent=result&&result.message?text(result.message):'No se pudieron cargar las incidencias.';render();return}incidents=result.items.filter(x=>x&&x.id&&allowed.has(x.status));status.textContent='Incidencias actualizadas.';render()}catch(e){status.textContent='Respuesta de incidencias no válida.'}}
  function refresh(){if(!bridge()||typeof bridge().list!=='function'){status.textContent='La sincronización de incidencias todavía no está conectada.';render();return}status.textContent='Cargando incidencias…';bridge().list()}
+ window.CRNLRepairResult=function(payload){
+ try{const r=typeof payload==='string'?JSON.parse(payload):payload;
+ status.textContent=r&&r.message?String(r.message):'Respuesta de reparación recibida.';
+ if(r&&r.ok===true)refresh();else render();
+ }catch(e){status.textContent='Respuesta de reparación no válida.'}
+ };
  document.getElementById('incidentRefresh').addEventListener('click',refresh);filter.addEventListener('change',render);
  window.CRNLRefreshIncidents=refresh;
  const previous=window.CRNLAdminAuthResult;

@@ -29,7 +29,16 @@
 <div id="adminLoggedPanel" class="hidden">
 <p>Sesión autorizada: <strong id="adminIdentity"></strong></p>
 <p id="adminRoleText">Acceso autorizado.</p>
-<p>La bandeja de incidencias compartidas se incorporará en la siguiente etapa.</p>
+<div id="adminIncidents" aria-label="Bandeja de incidencias">
+<h3>Incidencias recibidas</h3>
+<p>Las incidencias se mostrarán cuando esté conectada la base de datos.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
+<button id="incidentRefresh" type="button">Actualizar incidencias</button>
+<select id="incidentFilter" aria-label="Filtrar incidencias"><option value="all">Todas</option><option value="pendiente">Pendientes</option><option value="asumida">Asumidas</option><option value="en_reparacion">En reparación</option><option value="solucionada">Solucionadas</option></select>
+</div>
+<p id="incidentStatus" role="status" aria-live="polite">Sin sincronización configurada.</p>
+<div id="incidentList"></div>
+</div>
 <button id="adminLogout" type="button">CERRAR SESIÓN</button>
 </div>
 <p id="adminAuthStatus" role="status" aria-live="polite"></p>
@@ -158,6 +167,26 @@ render();
   form.addEventListener('submit',function(e){e.preventDefault();const addr=email.value.trim();if(!addr||!password.value){msg('Introduce correo y contraseña.');return}if(!window.AndroidAdminAuth||typeof AndroidAdminAuth.login!=='function'){msg('La conexión segura con Firebase no está configurada en esta versión.');return}busy(true);msg('Comprobando credenciales…');AndroidAdminAuth.login(addr,password.value)});
   document.getElementById('adminLogout').addEventListener('click',function(){if(window.AndroidAdminAuth&&typeof AndroidAdminAuth.logout==='function')AndroidAdminAuth.logout();window.CRNLAdminAuthResult({ok:false,message:'Sesión cerrada.'})});
   window.addEventListener('pageshow',function(){if(window.AndroidAdminAuth&&typeof AndroidAdminAuth.checkSession==='function')AndroidAdminAuth.checkSession()});
+})();
+</script>
+<script>
+(function(){
+ const list=document.getElementById('incidentList'),status=document.getElementById('incidentStatus'),filter=document.getElementById('incidentFilter');
+ let incidents=[];
+ const bridge=()=>window.AndroidIncidents;
+ const text=(value)=>String(value==null?'':value);
+ const allowed=new Set(['pendiente','asumida','en_reparacion','solucionada']);
+ function render(){list.replaceChildren();const chosen=filter.value;const items=incidents.filter(x=>chosen==='all'||x.status===chosen);if(!items.length){const p=document.createElement('p');p.textContent='No hay incidencias disponibles para este filtro.';list.append(p);return}
+ items.slice(0,200).forEach(x=>{const box=document.createElement('article');box.style.cssText='border:1px solid #a9b7c6;border-radius:10px;padding:12px;margin:8px 0';
+ const title=document.createElement('strong');title.textContent='Incidencia '+text(x.id);box.append(title);
+ for(const [label,val] of [['Estado',x.status],['Elemento',x.elemento],['Descripción',x.descripcion],['Responsable',x.responsable]]){const p=document.createElement('p');p.textContent=label+': '+text(val||'Sin asignar');box.append(p)}
+ if(x.status==='pendiente'){const b=document.createElement('button');b.type='button';b.textContent='ASUMIR INCIDENCIA';b.addEventListener('click',()=>{if(!bridge()||typeof bridge.assume!=='function'){status.textContent='La sincronización de incidencias todavía no está conectada.';return}b.disabled=true;bridge.assume(text(x.id))});box.append(b)}list.append(box)})}
+ window.CRNLIncidentsResult=function(payload){try{const result=typeof payload==='string'?JSON.parse(payload):payload;if(!result||result.ok!==true||!Array.isArray(result.items)){incidents=[];status.textContent=result&&result.message?text(result.message):'No se pudieron cargar las incidencias.';render();return}incidents=result.items.filter(x=>x&&x.id&&allowed.has(x.status));status.textContent='Incidencias actualizadas.';render()}catch(e){status.textContent='Respuesta de incidencias no válida.'}}
+ function refresh(){if(!bridge()||typeof bridge.list!=='function'){status.textContent='La sincronización de incidencias todavía no está conectada.';render();return}status.textContent='Cargando incidencias…';bridge.list()}
+ document.getElementById('incidentRefresh').addEventListener('click',refresh);filter.addEventListener('change',render);
+ window.CRNLRefreshIncidents=refresh;
+ const previous=window.CRNLAdminAuthResult;
+ if(typeof previous==='function'){window.CRNLAdminAuthResult=function(r){previous(r);try{const data=typeof r==='string'?JSON.parse(r):r;if(data&&data.ok===true)refresh();else{incidents=[];list.replaceChildren();status.textContent='Accede como administrador para consultar incidencias.'}}catch(e){}}}
 })();
 </script>
 </body>

@@ -73,6 +73,16 @@ public class MainActivity extends Activity {
 Toast.makeText(this, "Módulo de incidencias registrado", Toast.LENGTH_LONG).show();
         w.setWebViewClient(new WebViewClient() {
             @Override
+public void onPageFinished(WebView view, String url) {
+    super.onPageFinished(view, url);
+
+    view.evaluateJavascript(
+        "alert('AndroidIncidents: ' + typeof window.AndroidIncidents + " +
+        "' | list: ' + typeof (window.AndroidIncidents && window.AndroidIncidents.list))",
+        null
+    );
+}
+            @Override
             public boolean shouldOverrideUrlLoading(
                     WebView v,
                     String u

@@ -140,41 +140,6 @@ $('#incSend').onclick=()=>{
 };
 window.incidentResult=message=>{$('#incStatus').textContent=message||'';};
 
-// Fase 5: envio directo, independiente de la ficha PDF y WhatsApp.
-(function(){
- const btn=document.getElementById('incSendDirect');
- const status=document.getElementById('incStatus');
- let sending=false;
- window.CRNLDirectIncidentResult=function(payload){
-   try{
-     const r=typeof payload==='string'?JSON.parse(payload):payload;
-     sending=false;btn.disabled=false;
-     status.textContent=r&&r.message?String(r.message):'No se pudo confirmar el envío.';
-     if(r&&r.ok===true){
-       document.getElementById('incDescription').value='';
-     }
-   }catch(e){sending=false;btn.disabled=false;status.textContent='Respuesta de envío no válida.';}
- };
- btn.addEventListener('click',function(){
-   if(sending)return;
-   const desc=document.getElementById('incDescription').value.trim();
-   const reporter=document.getElementById('incReporter').value.trim();
-   const phone=document.getElementById('incPhone').value.trim();
-   const element=document.getElementById('incElement').value.trim();
-   if(desc.length<10||desc.length>2000){status.textContent='Describe la avería entre 10 y 2000 caracteres.';return;}
-   if(reporter.length<2||reporter.length>120){status.textContent='Introduce un nombre válido.';return;}
-   if(phone.length>30){status.textContent='El teléfono es demasiado largo.';return;}
-   if(!window.AndroidRegante||typeof window.AndroidRegante.send!=='function'){
-     status.textContent='El envío directo no está activado en esta versión de Android.';return;
-   }
-   const payload={elemento:element,descripcion:desc,comunicante:reporter,telefono:phone,
-     tipo:document.getElementById('incType').value,urgencia:document.getElementById('incUrgency').value};
-   sending=true;btn.disabled=true;status.textContent='Enviando incidencia…';
-   try{window.AndroidRegante.send(JSON.stringify(payload));}
-   catch(e){sending=false;btn.disabled=false;status.textContent='No se pudo iniciar el envío.';}
- });
-})();
-
 $('#file').onchange=async e=>{let f=e.target.files[0];if(!f)return;let wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});rows=raw.map(r=>({type:String(r.TIPO||''),x:+(r.X??r['COORDENADA X']),y:+(r.Y??r['COORDENADA Y']),name:String(r.NOMBRE||'')})).filter(r=>r.name&&isFinite(r.x)&&isFinite(r.y));localStorage.setItem('crnl_rows',JSON.stringify(rows));$('#status').textContent=`${rows.length} elementos guardados`;render();document.querySelectorAll('.screen').forEach(x=>x.classList.add('hidden'));menu.classList.remove('hidden')};
 try{rows=JSON.parse(localStorage.getItem('crnl_rows')||'[]')}catch(e){}
 render();
@@ -249,6 +214,47 @@ render();
  window.CRNLRefreshIncidents=refresh;
  const previous=window.CRNLAdminAuthResult;
  if(typeof previous==='function'){window.CRNLAdminAuthResult=function(r){previous(r);try{const data=typeof r==='string'?JSON.parse(r):r;if(data&&data.ok===true)refresh();else{incidents=[];list.replaceChildren();status.textContent='Accede como administrador para consultar incidencias.'}}catch(e){}}}
+})();
+</script>
+<script id="fase5-envio-directo-corregido">
+(function(){
+  'use strict';
+  var busy=false;
+  function el(id){return document.getElementById(id);}
+  function feedback(message){
+    var target=el('incStatus');
+    if(target){target.textContent=message;target.style.display='block';target.style.visibility='visible';target.setAttribute('role','status');}
+  }
+  function finish(message){busy=false;var b=el('incSendDirect');if(b)b.disabled=false;feedback(message);}
+  window.CRNLDirectIncidentResult=function(raw){
+    try{
+      var r=typeof raw==='string'?JSON.parse(raw):raw;
+      finish(r&&r.message?String(r.message):'No se recibió confirmación del envío.');
+      if(r&&r.ok===true&&el('incDescription'))el('incDescription').value='';
+    }catch(err){finish('No se pudo interpretar la respuesta de Firebase.');}
+  };
+  function send(){
+    if(busy)return;
+    try{
+      var desc=el('incDescription'),name=el('incReporter'),phone=el('incPhone'),element=el('incElement'),type=el('incType'),urgency=el('incUrgency');
+      if(!desc||!name||!phone||!element||!type||!urgency){feedback('Faltan campos del formulario. No se ha enviado nada.');return;}
+      var d=desc.value.trim(),n=name.value.trim(),t=phone.value.trim();
+      if(d.length<10||d.length>2000){feedback('La descripción debe tener entre 10 y 2000 caracteres.');return;}
+      if(n.length<2||n.length>120){feedback('Introduce el nombre del comunicante.');return;}
+      if(t.length>30){feedback('El teléfono es demasiado largo.');return;}
+      var bridge=window.AndroidRegante;
+      if(!bridge||typeof bridge.send!=='function'){feedback('El módulo AndroidRegante no está disponible.');return;}
+      var payload={elemento:element.value.trim(),descripcion:d,comunicante:n,telefono:t,tipo:type.value,urgencia:urgency.value};
+      busy=true;el('incSendDirect').disabled=true;feedback('Enviando incidencia a Firebase…');
+      bridge.send(JSON.stringify(payload));
+    }catch(err){finish('Error al preparar el envío. No se ha confirmado ninguna incidencia.');}
+  }
+  // Delegation works even if the form is shown after page initialization.
+  document.addEventListener('click',function(event){
+    var button=event.target.closest&&event.target.closest('#incSendDirect');
+    if(!button)return;
+    event.preventDefault();event.stopPropagation();send();
+  },true);
 })();
 </script>
 </body>

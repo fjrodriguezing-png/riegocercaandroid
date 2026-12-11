@@ -71,6 +71,8 @@ public class MainActivity extends Activity {
         w.addJavascriptInterface(new AdminAuthBridge(this,w), "AndroidAdminAuth");
         w.addJavascriptInterface(new IncidentsBridge(this,w), "AndroidIncidents");
         w.addJavascriptInterface(new IncidentsRepairBridge(this,w), "AndroidRepair");
+        w.addJavascriptInterface(new ReganteIncidentBridge(this,w), "AndroidRegante");
+
         w.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(

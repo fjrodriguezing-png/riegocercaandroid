@@ -286,5 +286,26 @@ render();
   };
 })();
 </script>
+<script>
+(function () {
+  var formulario = document.getElementById("incidentForm");
+  if (!formulario || document.getElementById("CRNLFotoInput")) return;
+
+  var bloque = document.createElement("div");
+  bloque.innerHTML = `
+    <label for="CRNLFotoInput">📷 Fotografía de la avería</label>
+    <input type="file"
+           id="CRNLFotoInput"
+           accept="image/*"
+           onchange="CRNLPrepararFoto(this)">
+  `;
+
+  var boton = document.getElementById("incSendDirect");
+
+  if (boton) {
+    boton.parentNode.insertBefore(bloque, boton);
+  }
+})();
+</script>
 </body>
 </html>

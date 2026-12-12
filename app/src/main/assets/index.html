@@ -62,7 +62,13 @@
 <label>Descripción<textarea id="incDescription" rows="4" placeholder="Describe el problema observado"></textarea></label>
 <label>Nombre del comunicante<input id="incReporter" autocomplete="name"></label>
 <label>Teléfono<input id="incPhone" inputmode="tel" autocomplete="tel"></label>
-<button id="incSendDirect" class="go" type="button" onclick="return window.CRNLEnviarIncidencia(this)">ENVIAR INCIDENCIA A ADMINISTRACIÓN</button>
+<div id="f6PhotoBox" style="padding:10px;margin:10px 0;border:1px solid #8ca;border-radius:8px">
+<label for="f6Photo">📷 Fotografía de avería (opcional)</label>
+<input id="f6Photo" type="file" accept="image/*" style="max-width:100%">
+<img id="f6Preview" alt="Vista previa de fotografía" style="display:none;max-width:100%;max-height:200px;object-fit:contain">
+<p id="f6Message" role="status" aria-live="polite">Selecciona una fotografía si quieres adjuntarla.</p>
+</div>
+<button id="incSendDirect" class="go" type="button" onclick="return window.CRNLEnviarIncidencia(this);">ENVIAR INCIDENCIA A ADMINISTRACIÓN</button>
 <button id="incSend" class="go">GENERAR PDF, GUARDAR EN ONEDRIVE Y ENVIAR WHATSAPP</button>
 <button id="incCancel">Cancelar</button><p id="incStatus"></p></div></div>
 
@@ -205,7 +211,7 @@ render();
  const photoBtn=document.createElement('button');photoBtn.type='button';photoBtn.textContent='📷 VER FOTOGRAFÍA';
  const photoMsg=document.createElement('p');photoMsg.setAttribute('role','status');
  const photoImg=document.createElement('img');photoImg.alt='Fotografía de la incidencia';photoImg.style.cssText='display:none;max-width:100%;max-height:300px;object-fit:contain';
- photoBtn.addEventListener('click',()=>{window.CRNLPhotoTarget={msg:photoMsg,img:photoImg};photoMsg.textContent='Buscando fotografía…';photoImg.style.display='none';try{window.AndroidPhoto.load(String(x.id))}catch(e){photoMsg.textContent='No se pudo consultar la fotografía.'}});
+ photoBtn.addEventListener('click',()=>{window.CRNLPhotoTarget={msg:photoMsg,img:photoImg};photoMsg.textContent='Consultando fotografía…';photoImg.style.display='none';window.AndroidPhoto.load(String(x.id));});
  box.append(photoBtn,photoMsg,photoImg);
  }
  list.append(box)})}
@@ -269,97 +275,44 @@ render();
   };
 })();
 </script>
-<script>
-(function(){
-  window.CRNLFotoSeleccionada = null;
-
-  window.CRNLPrepararFoto = function(input) {
-    var archivo = input.files[0];
-    if (!archivo) return;
-
-    if (!archivo.type.startsWith("image/")) {
-      alert("Selecciona una fotografía válida.");
-      return;
-    }
-
-    var lector = new FileReader();
-
-    lector.onload = function(e) {
-      window.CRNLFotoSeleccionada = e.target.result;
-      alert("Fotografía seleccionada correctamente.");
-    };
-
-    lector.readAsDataURL(archivo);
-  };
-})();
-</script>
-<script>
-(function () {
-  var formulario = document.getElementById("incidentForm");
-  if (!formulario || document.getElementById("CRNLFotoInput")) return;
-
-  var bloque = document.createElement("div");
-  bloque.innerHTML = `
-    <label for="CRNLFotoInput">📷 Fotografía de la avería</label>
-    <input type="file"
-           id="CRNLFotoInput"
-           accept="image/*"
-           onchange="CRNLPrepararFoto(this)">
-  `;
-
-  var boton = document.getElementById("incSendDirect");
-
-  if (boton) {
-    boton.parentNode.insertBefore(bloque, boton);
-  }
-})();
-</script>
-<script id="crnl-fase6-final">
+<script id="f6-safe-photo">
 (function(){
  'use strict';
- var input=document.getElementById('CRNLFotoInput'),btn=document.getElementById('incSendDirect');
- var pending=null,photo=null,busy=false;
- if(!input||!btn)return;
- var msg=document.createElement('p');msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');input.insertAdjacentElement('afterend',msg);
- var img=document.createElement('img');img.alt='Vista previa de la fotografía';img.style.cssText='display:none;max-width:100%;max-height:220px;object-fit:contain';msg.insertAdjacentElement('afterend',img);
- window.CRNLPrepararFoto=function(el){
-  photo=null;pending=null;img.style.display='none';var file=el.files&&el.files[0];if(!file)return;
-  if(!file.type.startsWith('image/')||file.size>12*1024*1024){msg.textContent='Imagen no válida o mayor de 12 MB.';el.value='';return;}
-  busy=true;msg.textContent='Comprimiendo fotografía…';
-  var r=new FileReader();r.onerror=function(){busy=false;msg.textContent='No se pudo leer la imagen.';};
-  r.onload=function(){var i=new Image();i.onerror=function(){busy=false;msg.textContent='Formato de imagen no compatible.';};
+ var input=document.getElementById('f6Photo'),img=document.getElementById('f6Preview'),msg=document.getElementById('f6Message');
+ if(!input||!img||!msg)return;
+ var photo=null;
+ input.addEventListener('change',function(){
+  photo=null;img.style.display='none';var file=input.files&&input.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')||file.size>12*1024*1024){msg.textContent='Imagen inválida o mayor de 12 MB.';input.value='';return;}
+  msg.textContent='Comprimiendo fotografía…';
+  var r=new FileReader();r.onerror=function(){msg.textContent='No se pudo leer la imagen.';};
+  r.onload=function(){var i=new Image();i.onerror=function(){msg.textContent='Imagen no compatible.';};
    i.onload=function(){try{
     var scale=Math.min(1,600/Math.max(i.naturalWidth,i.naturalHeight));
     var c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*scale));c.height=Math.max(1,Math.round(i.naturalHeight*scale));
     c.getContext('2d').drawImage(i,0,0,c.width,c.height);
     var data='';for(var q=0.7;q>=0.2;q-=0.1){data=c.toDataURL('image/jpeg',q);if(data.length<=110023)break;}
-    if(data.length>110023){msg.textContent='Fotografía demasiado grande incluso comprimida.';return;}
-    photo=data.split(',')[1];img.src=data;img.style.display='block';msg.textContent='Fotografía preparada para enviar.';
-   }catch(e){msg.textContent='Error al preparar la fotografía.';}finally{busy=false;}};
-   i.src=r.result;
-  };r.readAsDataURL(file);
- };
- btn.addEventListener('click',function(e){
-  if(busy){e.preventDefault();e.stopImmediatePropagation();msg.textContent='Espera a que termine la compresión.';return;}
-  pending=photo;
- },true);
- var old=window.CRNLDirectIncidentResult;
- if(typeof old==='function')window.CRNLDirectIncidentResult=function(raw){
-  old(raw);
+    if(data.length>110023){msg.textContent='Fotografía demasiado grande.';return;}
+    photo=data.split(',')[1];img.src=data;img.style.display='block';msg.textContent='Fotografía lista.';
+   }catch(e){msg.textContent='Error al comprimir la fotografía.';}};i.src=r.result;};r.readAsDataURL(file);
+ });
+ var original=window.CRNLDirectIncidentResult;
+ if(typeof original==='function')window.CRNLDirectIncidentResult=function(raw){
+  original(raw);
   try{var d=typeof raw==='string'?JSON.parse(raw):raw;
-   if(d&&d.ok===true&&pending){
+   if(d&&d.ok===true&&photo){
     var m=String(d.message||'').match(/Referencia:\s*([A-Za-z0-9]{1,100})/);
     if(m&&window.AndroidPhoto&&typeof window.AndroidPhoto.upload==='function'){
-     msg.textContent='Incidencia confirmada. Guardando fotografía…';var p=pending;pending=null;window.AndroidPhoto.upload(m[1],p);
-    }else{pending=null;msg.textContent='Incidencia enviada, pero fotografía NO guardada.';}
-   }else if(d&&d.ok!==true)pending=null;
-  }catch(e){msg.textContent='No se pudo comprobar el envío de la fotografía.';}
+     msg.textContent='Incidencia confirmada. Guardando fotografía…';var saved=photo;photo=null;window.AndroidPhoto.upload(m[1],saved);
+    }else msg.textContent='Incidencia enviada, fotografía NO guardada.';
+   }
+  }catch(e){msg.textContent='No se pudo comprobar la fotografía.';}
  };
  window.CRNLPhotoUploadResult=function(raw){
   try{var d=typeof raw==='string'?JSON.parse(raw):raw;
-   if(d&&d.ok){photo=null;pending=null;input.value='';img.style.display='none';msg.textContent='Fotografía guardada correctamente.';}
-   else msg.textContent='Incidencia enviada, pero fotografía no guardada: '+String(d&&d.message||'Error');
-  }catch(e){msg.textContent='No se pudo comprobar el guardado de la fotografía.';}
+   if(d&&d.ok){photo=null;input.value='';img.style.display='none';msg.textContent='Fotografía guardada correctamente.';}
+   else msg.textContent='Incidencia enviada, fotografía no guardada: '+String(d&&d.message||'Error');
+  }catch(e){msg.textContent='No se pudo comprobar el guardado.';}
  };
  window.CRNLPhotoLoadResult=function(raw){
   try{var d=typeof raw==='string'?JSON.parse(raw):raw,t=window.CRNLPhotoTarget;if(!t)return;

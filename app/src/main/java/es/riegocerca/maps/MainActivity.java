@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
         w.addJavascriptInterface(new IncidentsBridge(this,w), "AndroidIncidents");
         w.addJavascriptInterface(new IncidentsRepairBridge(this,w), "AndroidRepair");
         w.addJavascriptInterface(new ReganteIncidentBridge(this,w), "AndroidRegante");
+        w.addJavascriptInterface(new CRNLPhotoBridge(this,w), "AndroidPhoto");
 
         w.setWebViewClient(new WebViewClient() {
             @Override

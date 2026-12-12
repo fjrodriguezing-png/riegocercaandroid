@@ -262,5 +262,29 @@ render();
   };
 })();
 </script>
+<script>
+(function(){
+  window.CRNLFotoSeleccionada = null;
+
+  window.CRNLPrepararFoto = function(input) {
+    var archivo = input.files[0];
+    if (!archivo) return;
+
+    if (!archivo.type.startsWith("image/")) {
+      alert("Selecciona una fotografía válida.");
+      return;
+    }
+
+    var lector = new FileReader();
+
+    lector.onload = function(e) {
+      window.CRNLFotoSeleccionada = e.target.result;
+      alert("Fotografía seleccionada correctamente.");
+    };
+
+    lector.readAsDataURL(archivo);
+  };
+})();
+</script>
 </body>
 </html>

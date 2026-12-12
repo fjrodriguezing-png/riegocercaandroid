@@ -62,7 +62,7 @@
 <label>Descripción<textarea id="incDescription" rows="4" placeholder="Describe el problema observado"></textarea></label>
 <label>Nombre del comunicante<input id="incReporter" autocomplete="name"></label>
 <label>Teléfono<input id="incPhone" inputmode="tel" autocomplete="tel"></label>
-<button id="incSendDirect" class="go" type="button">ENVIAR INCIDENCIA A ADMINISTRACIÓN</button>
+<button id="incSendDirect" class="go" type="button" onclick="this.textContent='BOTÓN DETECTADO · SIN ENVÍO';document.getElementById('incStatus').textContent='PRUEBA CONFIRMADA: el botón responde. No se ha enviado nada a Firebase.';this.style.background='#176b3b';return false;">PROBAR BOTÓN · SIN ENVIAR</button>
 <button id="incSend" class="go">GENERAR PDF, GUARDAR EN ONEDRIVE Y ENVIAR WHATSAPP</button>
 <button id="incCancel">Cancelar</button><p id="incStatus"></p></div></div>
 
@@ -214,47 +214,6 @@ render();
  window.CRNLRefreshIncidents=refresh;
  const previous=window.CRNLAdminAuthResult;
  if(typeof previous==='function'){window.CRNLAdminAuthResult=function(r){previous(r);try{const data=typeof r==='string'?JSON.parse(r):r;if(data&&data.ok===true)refresh();else{incidents=[];list.replaceChildren();status.textContent='Accede como administrador para consultar incidencias.'}}catch(e){}}}
-})();
-</script>
-<script id="fase5-envio-directo-corregido">
-(function(){
-  'use strict';
-  var busy=false;
-  function el(id){return document.getElementById(id);}
-  function feedback(message){
-    var target=el('incStatus');
-    if(target){target.textContent=message;target.style.display='block';target.style.visibility='visible';target.setAttribute('role','status');}
-  }
-  function finish(message){busy=false;var b=el('incSendDirect');if(b)b.disabled=false;feedback(message);}
-  window.CRNLDirectIncidentResult=function(raw){
-    try{
-      var r=typeof raw==='string'?JSON.parse(raw):raw;
-      finish(r&&r.message?String(r.message):'No se recibió confirmación del envío.');
-      if(r&&r.ok===true&&el('incDescription'))el('incDescription').value='';
-    }catch(err){finish('No se pudo interpretar la respuesta de Firebase.');}
-  };
-  function send(){
-    if(busy)return;
-    try{
-      var desc=el('incDescription'),name=el('incReporter'),phone=el('incPhone'),element=el('incElement'),type=el('incType'),urgency=el('incUrgency');
-      if(!desc||!name||!phone||!element||!type||!urgency){feedback('Faltan campos del formulario. No se ha enviado nada.');return;}
-      var d=desc.value.trim(),n=name.value.trim(),t=phone.value.trim();
-      if(d.length<10||d.length>2000){feedback('La descripción debe tener entre 10 y 2000 caracteres.');return;}
-      if(n.length<2||n.length>120){feedback('Introduce el nombre del comunicante.');return;}
-      if(t.length>30){feedback('El teléfono es demasiado largo.');return;}
-      var bridge=window.AndroidRegante;
-      if(!bridge||typeof bridge.send!=='function'){feedback('El módulo AndroidRegante no está disponible.');return;}
-      var payload={elemento:element.value.trim(),descripcion:d,comunicante:n,telefono:t,tipo:type.value,urgencia:urgency.value};
-      busy=true;el('incSendDirect').disabled=true;feedback('Enviando incidencia a Firebase…');
-      bridge.send(JSON.stringify(payload));
-    }catch(err){finish('Error al preparar el envío. No se ha confirmado ninguna incidencia.');}
-  }
-  // Delegation works even if the form is shown after page initialization.
-  document.addEventListener('click',function(event){
-    var button=event.target.closest&&event.target.closest('#incSendDirect');
-    if(!button)return;
-    event.preventDefault();event.stopPropagation();send();
-  },true);
 })();
 </script>
 </body>

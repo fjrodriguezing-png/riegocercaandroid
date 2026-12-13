@@ -58,6 +58,13 @@ button.crnlIncidenciasOriginal .crnlOriginalDrawing img{display:block!important;
 /* Diagonal de esquina a esquina superpuesta al DIBUJO ORIGINAL. */
 button.crnlIncidenciasOriginal .crnlDiagonalCrack{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:2!important;background:#163e52!important;clip-path:polygon(0 0,4% 0,29% 25%,25% 32%,51% 51%,47% 57%,75% 79%,71% 85%,100% 100%,95% 100%,67% 86%,71% 80%,43% 59%,47% 52%,21% 33%,25% 26%)!important}
 button.crnlIncidenciasOriginal .f8TileLabel{display:block!important;position:static!important;width:100%!important;max-width:100%!important;flex:0 0 auto!important;box-sizing:border-box!important;margin:0!important;padding:0!important;text-align:center!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font:800 clamp(10px,2.4vw,13px)/1.2 system-ui,sans-serif!important}
+</style><style id="crnlPhotoTwoButtons">
+.crnlPhotoChoices{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:9px 0}
+.crnlFileChoice,.crnlCameraChoice{flex:1 1 145px;min-width:0}
+.crnlFileChoice input{display:block;width:100%;max-width:100%;font-size:12px}
+.crnlFileChoice label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
+#f6TakePhoto{display:block;width:100%;min-height:45px;padding:10px;border:1px solid #087aab;border-radius:9px;background:#086d96;color:white;font:700 14px system-ui,sans-serif}
+#f6TakePhoto:focus-visible{outline:3px solid #0aa6d6;outline-offset:2px}
 </style></head>
 <body>
 <img id="bg" src="splash_nova_limia.jpg" alt="">
@@ -106,7 +113,7 @@ button.crnlIncidenciasOriginal .f8TileLabel{display:block!important;position:sta
 <section id="datos" class="screen hidden"><h2>📥 Datos</h2><input id="file" type="file" accept=".xlsx,.xls,.csv"><div id="status">Importa Excel con TIPO, X, Y y NOMBRE.</div><button type="button" class="back-menu">← Volver al menú</button></section>
 <section id="destino" class="screen hidden"><h2>🔎 Destino</h2><label>Destino (Nombre)</label><div class="row"><input id="q"><button id="maps" class="go">🗺️ Maps</button></div><select id="sel"></select><div id="detail"></div><button type="button" class="back-menu">← Volver al menú</button></section>
 <section id="radio" class="screen hidden"><h2>Incidencias en elementos de riego</h2><label>Radio rápido</label><select id="radius"><option>10</option><option>25</option><option>50</option><option>100</option><option>250</option><option>500</option></select><label>Radio manual (metros)</label><input id="manual" type="number" min="1" max="100000" value="10"><button id="search" class="go">🔎 BUSCAR ELEMENTOS</button><div class="f8NameSearch"><label for="f8Name">Buscar elemento por nombre</label>
-<input id="f8Name" type="search" placeholder="Nombre del hidrante, válvula o aspersor" autocomplete="off">
+<input id="f8Name" type="search" placeholder="Nombre del hidrante, válvula o ventosa" autocomplete="off">
 <button id="f8NameSearch" type="button" class="go">🔎 BUSCAR POR NOMBRE</button>
 <p id="f8NameStatus" role="status" aria-live="polite"></p><div id="f8NameResults"></div></div><div id="radioStatus"></div><h3 id="foundTitle" class="hidden">Elementos encontrados · de menor a mayor distancia</h3><ol id="found" class="found"></ol><button id="openAll" class="go hidden">🗺️ ABRIR EN GOOGLE MAPS</button><button type="button" class="back-menu">← Volver al menú</button></section>
 </main>
@@ -119,7 +126,10 @@ button.crnlIncidenciasOriginal .f8TileLabel{display:block!important;position:sta
 <label>Teléfono<input id="incPhone" inputmode="tel" autocomplete="tel"></label>
 <div id="f6PhotoBox" style="padding:10px;margin:10px 0;border:1px solid #8ca;border-radius:8px">
 <label for="f6Photo">📷 Fotografía de avería (opcional)</label>
-<input id="f6Photo" type="file" accept="image/*" style="max-width:100%">
+<div class="crnlPhotoChoices">
+  <div class="crnlFileChoice"><label for="f6Photo">🖼️ Seleccionar archivo</label><input id="f6Photo" type="file" accept="image/*" aria-label="Seleccionar fotografía de la galería"></div>
+  <div class="crnlCameraChoice"><button id="f6TakePhoto" type="button">📷 Sacar foto</button><input id="f6Camera" type="file" accept="image/*" capture="environment" aria-label="Sacar fotografía con la cámara" hidden></div>
+</div>
 <img id="f6Preview" alt="Vista previa de fotografía" style="display:none;max-width:100%;max-height:200px;object-fit:contain">
 <p id="f6Message" role="status" aria-live="polite">Selecciona una fotografía si quieres adjuntarla.</p>
 </div>
@@ -364,11 +374,14 @@ list.append(box)})}
 (function(){
  'use strict';
  var input=document.getElementById('f6Photo'),img=document.getElementById('f6Preview'),msg=document.getElementById('f6Message');
+ var camera=document.getElementById('f6Camera'),takePhoto=document.getElementById('f6TakePhoto');
+ if(camera&&takePhoto)takePhoto.addEventListener('click',function(){camera.click();});
  if(!input||!img||!msg)return;
  var photo=null;
- input.addEventListener('change',function(){
-  photo=null;img.style.display='none';var file=input.files&&input.files[0];if(!file)return;
-  if(!file.type.startsWith('image/')||file.size>12*1024*1024){msg.textContent='Imagen inválida o mayor de 12 MB.';input.value='';return;}
+ function prepareSelectedPhoto(event){
+  var source=event.currentTarget;
+  photo=null;img.style.display='none';var file=source.files&&source.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')||file.size>12*1024*1024){msg.textContent='Imagen inválida o mayor de 12 MB.';source.value='';return;}
   msg.textContent='Comprimiendo fotografía…';
   var r=new FileReader();r.onerror=function(){msg.textContent='No se pudo leer la imagen.';};
   r.onload=function(){var i=new Image();i.onerror=function(){msg.textContent='Imagen no compatible.';};
@@ -380,7 +393,9 @@ list.append(box)})}
     if(data.length>110023){msg.textContent='Fotografía demasiado grande.';return;}
     photo=data.split(',')[1];img.src=data;img.style.display='block';msg.textContent='Fotografía lista.';
    }catch(e){msg.textContent='Error al comprimir la fotografía.';}};i.src=r.result;};r.readAsDataURL(file);
- });
+ }
+ input.addEventListener('change',prepareSelectedPhoto);
+ if(camera)camera.addEventListener('change',prepareSelectedPhoto);
  var original=window.CRNLDirectIncidentResult;
  if(typeof original==='function')window.CRNLDirectIncidentResult=function(raw){
   original(raw);
@@ -395,7 +410,7 @@ list.append(box)})}
  };
  window.CRNLPhotoUploadResult=function(raw){
   try{var d=typeof raw==='string'?JSON.parse(raw):raw;
-   if(d&&d.ok){photo=null;input.value='';img.style.display='none';msg.textContent='Fotografía guardada correctamente.';}
+   if(d&&d.ok){photo=null;input.value='';if(camera)camera.value='';img.style.display='none';msg.textContent='Fotografía guardada correctamente.';}
    else msg.textContent='Incidencia enviada, fotografía no guardada: '+String(d&&d.message||'Error');
   }catch(e){msg.textContent='No se pudo comprobar el guardado.';}
  };

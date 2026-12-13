@@ -32,6 +32,8 @@ import java.io.OutputStream;
 public class MainActivity extends Activity {
 
     private WebView w;
+    private long lastBackAt = 0L;
+    private boolean backPending = false;
     private CRNLArchiveBridge archiveBridge;
     private ValueCallback<Uri[]> files;
     private GeolocationPermissions.Callback geo;
@@ -871,4 +873,23 @@ public class MainActivity extends Activity {
             geo = null;
         }
     }
+    /** Botón Atrás de Android: navegación de la interfaz WebView, no historial de páginas. */
+    @Override
+    public void onBackPressed() {
+        if (w == null) { super.onBackPressed(); return; }
+        if (backPending) return;
+        backPending = true;
+        w.evaluateJavascript("(function(){try{\nvar hidden=function(el){return !el||el.classList.contains('hidden')||getComputedStyle(el).display==='none';};\nvar splash=document.getElementById('splash'),menu=document.getElementById('menu');\nvar form=document.getElementById('incidentForm');\nif(form&&!hidden(form)){form.classList.add('hidden');return 'handled';}\nvar visible=Array.prototype.filter.call(document.querySelectorAll('.screen'),function(el){return !hidden(el);});\nif(visible.length){visible.forEach(function(el){el.classList.add('hidden');});\n if(splash)splash.classList.add('f7Open');\n if(menu)menu.classList.remove('hidden');window.scrollTo(0,0);return 'handled';}\nif(menu&&!hidden(menu)){menu.classList.add('hidden');\n if(splash){splash.classList.remove('f7Open');splash.classList.remove('out');}\n window.scrollTo(0,0);return 'handled';}\nif(splash&&splash.classList.contains('f7Open')){splash.classList.remove('f7Open');splash.classList.remove('out');return 'handled';}\nreturn 'exit';\n}catch(e){return 'exit';}})()", result -> {
+            backPending = false;
+            if ("\"handled\"".equals(result)) return;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - lastBackAt < 2000L) {
+                finish();
+            } else {
+                lastBackAt = now;
+                Toast.makeText(this, "Pulsa Atrás otra vez para salir", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
 }

@@ -32,6 +32,7 @@ import java.io.OutputStream;
 public class MainActivity extends Activity {
 
     private WebView w;
+    private CRNLArchiveBridge archiveBridge;
     private ValueCallback<Uri[]> files;
     private GeolocationPermissions.Callback geo;
     private String origin;
@@ -73,6 +74,8 @@ public class MainActivity extends Activity {
         w.addJavascriptInterface(new IncidentsRepairBridge(this,w), "AndroidRepair");
         w.addJavascriptInterface(new ReganteIncidentBridge(this,w), "AndroidRegante");
         w.addJavascriptInterface(new CRNLPhotoBridge(this,w), "AndroidPhoto");
+        archiveBridge = new CRNLArchiveBridge(this,w);
+        w.addJavascriptInterface(archiveBridge, "AndroidArchive");
 
         w.setWebViewClient(new WebViewClient() {
             @Override
@@ -182,6 +185,7 @@ public class MainActivity extends Activity {
                 resultCode,
                 data
         );
+        if (archiveBridge != null && archiveBridge.onActivityResult(requestCode, resultCode, data)) return;
 
         if (requestCode == IMPORT_FILE) {
 

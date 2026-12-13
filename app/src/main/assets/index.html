@@ -65,6 +65,12 @@ button.crnlIncidenciasOriginal .f8TileLabel{display:block!important;position:sta
 .crnlFileChoice label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
 #f6TakePhoto{display:block;width:100%;min-height:45px;padding:10px;border:1px solid #087aab;border-radius:9px;background:#086d96;color:white;font:700 14px system-ui,sans-serif}
 #f6TakePhoto:focus-visible{outline:3px solid #0aa6d6;outline-offset:2px}
+</style><style id="crnlPhotoScrollFix">
+html,body{overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch}
+#incidentForm,#f6PhotoBox{overflow:visible!important;touch-action:pan-y!important;max-height:none!important}
+#f6Preview{max-width:100%!important;max-height:160px!important;width:auto!important;height:auto!important;object-fit:contain!important;display:block}
+#f6Preview[style*="display:none"]{display:none!important}
+#f6BackToFields{width:100%;margin:10px 0;padding:12px;border-radius:9px;border:1px solid #147f99;background:#e4f5fa;color:#14516b;font-weight:800}
 </style></head>
 <body>
 <img id="bg" src="splash_nova_limia.jpg" alt="">
@@ -132,6 +138,7 @@ button.crnlIncidenciasOriginal .f8TileLabel{display:block!important;position:sta
 </div>
 <img id="f6Preview" alt="Vista previa de fotografía" style="display:none;max-width:100%;max-height:200px;object-fit:contain">
 <p id="f6Message" role="status" aria-live="polite">Selecciona una fotografía si quieres adjuntarla.</p>
+<button id="f6BackToFields" type="button">↑ VOLVER A LOS DATOS DE LA INCIDENCIA</button>
 </div>
 <button id="incSendDirect" class="go" type="button" onclick="return window.CRNLEnviarIncidencia(this);">ENVIAR INCIDENCIA A ADMINISTRACIÓN</button>
 <button id="incSend" class="go">GENERAR PDF, GUARDAR EN ONEDRIVE Y ENVIAR WHATSAPP</button>
@@ -377,6 +384,12 @@ list.append(box)})}
  var camera=document.getElementById('f6Camera'),takePhoto=document.getElementById('f6TakePhoto');
  if(camera&&takePhoto)takePhoto.addEventListener('click',function(){camera.click();});
  if(!input||!img||!msg)return;
+ var backToFields=document.getElementById('f6BackToFields');
+ if(backToFields)backToFields.addEventListener('click',function(){
+  var first=document.getElementById('incReporter')||document.getElementById('incDescription')||document.getElementById('incidentForm');
+  if(first)first.scrollIntoView({behavior:'smooth',block:'start'});
+ });
+
  var photo=null;
  function prepareSelectedPhoto(event){
   var source=event.currentTarget;
@@ -392,6 +405,7 @@ list.append(box)})}
     var data='';for(var q=0.7;q>=0.2;q-=0.1){data=c.toDataURL('image/jpeg',q);if(data.length<=110023)break;}
     if(data.length>110023){msg.textContent='Fotografía demasiado grande.';return;}
     photo=data.split(',')[1];img.src=data;img.style.display='block';msg.textContent='Fotografía lista.';
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
    }catch(e){msg.textContent='Error al comprimir la fotografía.';}};i.src=r.result;};r.readAsDataURL(file);
  }
  input.addEventListener('change',prepareSelectedPhoto);

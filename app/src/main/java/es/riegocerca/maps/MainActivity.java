@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     private long lastBackAt = 0L;
     private boolean backPending = false;
     private CRNLArchiveBridge archiveBridge;
+    private CRNLPdfArchiveBridge pdfArchiveBridge;
     private ValueCallback<Uri[]> files;
     private GeolocationPermissions.Callback geo;
     private String origin;
@@ -78,6 +79,8 @@ public class MainActivity extends Activity {
         w.addJavascriptInterface(new CRNLPhotoBridge(this,w), "AndroidPhoto");
         archiveBridge = new CRNLArchiveBridge(this,w);
         w.addJavascriptInterface(archiveBridge, "AndroidArchive");
+        pdfArchiveBridge = new CRNLPdfArchiveBridge(this,w);
+        w.addJavascriptInterface(pdfArchiveBridge, "AndroidPdfArchive");
 
         w.setWebViewClient(new WebViewClient() {
             @Override
@@ -188,6 +191,7 @@ public class MainActivity extends Activity {
                 data
         );
         if (archiveBridge != null && archiveBridge.onActivityResult(requestCode, resultCode, data)) return;
+        if (pdfArchiveBridge != null && pdfArchiveBridge.onActivityResult(requestCode, resultCode, data)) return;
 
         if (requestCode == IMPORT_FILE) {
 

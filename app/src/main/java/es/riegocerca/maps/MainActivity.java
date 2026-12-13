@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private CRNLArchiveBridge archiveBridge;
     private CRNLPdfArchiveBridge pdfArchiveBridge;
     private ValueCallback<Uri[]> files;
+    private Uri pendingCameraUri;
     private GeolocationPermissions.Callback geo;
     private String origin;
 
@@ -153,23 +154,53 @@ public class MainActivity extends Activity {
             @Override
             public boolean onShowFileChooser(
                     WebView v,
-                    ValueCallback<Uri[]> c,
-                    FileChooserParams p
+                    ValueCallback<Uri[]> callback,
+                    FileChooserParams params
             ) {
-                files = c;
-
+                if (files != null) files.onReceiveValue(null);
+                files = callback;
+                pendingCameraUri = null;
                 try {
-                    startActivityForResult(
-                            p.createIntent(),
-                            FILE
-                    );
-
+                    // Other file pickers (such as imports) retain their original behavior.
+                    boolean image = false;
+                    String[] types = params.getAcceptTypes();
+                    if (types != null) for (String type : types) {
+                        if (type != null && type.toLowerCase(java.util.Locale.ROOT).contains("image")) image = true;
+                    }
+                    if (!image) {
+                        startActivityForResult(params.createIntent(), FILE);
+                        return true;
+                    }
+                    Intent gallery = new Intent(Intent.ACTION_GET_CONTENT);
+                    gallery.setType("image/*");
+                    gallery.addCategory(Intent.CATEGORY_OPENABLE);
+                    Intent chooser = Intent.createChooser(gallery, "Adjuntar fotografía");
+                    // MediaStore supplies a content:// URI; no file:// exposure or FileProvider needed.
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Images.Media.DISPLAY_NAME, "nova_limia_" + System.currentTimeMillis() + ".jpg");
+                    values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                    pendingCameraUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                    if (pendingCameraUri != null) {
+                        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        camera.putExtra(MediaStore.EXTRA_OUTPUT, pendingCameraUri);
+                        camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        if (camera.resolveActivity(getPackageManager()) != null) {
+                            chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{camera});
+                        } else {
+                            getContentResolver().delete(pendingCameraUri, null, null);
+                            pendingCameraUri = null;
+                        }
+                    }
+                    startActivityForResult(chooser, FILE);
                     return true;
-
                 } catch (Exception e) {
-
+                    if (pendingCameraUri != null) {
+                        try { getContentResolver().delete(pendingCameraUri, null, null); } catch (Exception ignored) {}
+                        pendingCameraUri = null;
+                    }
+                    files.onReceiveValue(null);
                     files = null;
-                    return false;
+                    return true;
                 }
             }
         });
@@ -268,41 +299,29 @@ public class MainActivity extends Activity {
             return;
         }
 
-        if (requestCode == FILE
-                && files != null) {
-
+        if (requestCode == FILE) {
             Uri[] result = null;
-
-            if (resultCode == RESULT_OK
-                    && data != null) {
-
-                if (data.getClipData() != null) {
-
-                    int count =
-                            data.getClipData()
-                                    .getItemCount();
-
-                    result =
-                            new Uri[count];
-
-                    for (int i = 0; i < count; i++) {
-                        result[i] =
-                                data.getClipData()
-                                        .getItemAt(i)
-                                        .getUri();
-                    }
-
-                } else if (data.getData() != null) {
-
-                    result =
-                            new Uri[]{
-                                    data.getData()
-                            };
+            if (resultCode == RESULT_OK) {
+                if (data != null && data.getClipData() != null) {
+                    int count = data.getClipData().getItemCount();
+                    result = new Uri[count];
+                    for (int i = 0; i < count; i++) result[i] = data.getClipData().getItemAt(i).getUri();
+                } else if (data != null && data.getData() != null) {
+                    result = new Uri[]{data.getData()};
+                } else if (pendingCameraUri != null) {
+                    result = new Uri[]{pendingCameraUri};
                 }
             }
-
-            files.onReceiveValue(result);
+            // Remove the empty reserved camera item when the user picked gallery or cancelled.
+            boolean usedCamera = result != null && result.length == 1 && pendingCameraUri != null
+                    && pendingCameraUri.equals(result[0]);
+            if (!usedCamera && pendingCameraUri != null) {
+                try { getContentResolver().delete(pendingCameraUri, null, null); } catch (Exception ignored) {}
+            }
+            pendingCameraUri = null;
+            if (files != null) files.onReceiveValue(result);
             files = null;
+            return;
         }
     }
 

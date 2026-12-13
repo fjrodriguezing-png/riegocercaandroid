@@ -47,6 +47,10 @@ button[data-go="radio"] .f8TileLabel{font-size:11px;line-height:1.25;text-align:
 #incSend{display:none!important}
 #f8ArchiveOptions[hidden]{display:none!important}
 #f8ArchiveOptions{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0}
+</style><style id="crnl-archive-single-style">#f8ArchiveArea{display:none!important}</style><style id="crnl-gota-derecha">
+#splash.f7Explode #f7WaterMenu{animation:crnlGotaDerecha 1.15s cubic-bezier(.2,.75,.25,1) .25s forwards!important}
+@keyframes crnlGotaDerecha{0%{left:50%;top:38%;transform:translate(-50%,-50%) scale(.65);opacity:1}100%{left:calc(100% - 47px);top:52px;transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){#f7WaterMenu{left:calc(100% - 47px)!important;top:52px!important;animation:none!important}}
 </style></head>
 <body>
 <img id="bg" src="splash_nova_limia.jpg" alt="">
@@ -266,7 +270,25 @@ render();
  photoBtn.addEventListener('click',()=>{window.CRNLPhotoTarget={msg:photoMsg,img:photoImg};photoMsg.textContent='Consultando fotografía…';photoImg.style.display='none';window.AndroidPhoto.load(String(x.id));});
  box.append(photoBtn,photoMsg,photoImg);
  }
- list.append(box)})}
+ /* CRNL_ARCHIVO_INDIVIDUAL_V1 */
+if(window.AndroidArchive && typeof window.AndroidArchive.save==='function'){
+ const arch=document.createElement('button');arch.type='button';arch.textContent='📁 ARCHIVAR ESTA INCIDENCIA';arch.style.cssText='margin:8px 0;padding:9px;border-radius:8px';
+ const choices=document.createElement('div');choices.hidden=true;
+ const feedback=document.createElement('p');feedback.setAttribute('role','status');
+ const device=document.createElement('button');device.type='button';device.textContent='Guardar en dispositivo';
+ const drive=document.createElement('button');drive.type='button';drive.textContent='Elegir OneDrive';
+ arch.addEventListener('click',()=>{choices.hidden=!choices.hidden;});
+ function saveOne(mode){
+  const record={id:x.id,status:x.status,elemento:x.elemento,descripcion:x.descripcion,responsable:x.responsable};
+  if(!record.id){feedback.textContent='No se encontró la referencia.';return;}
+  const data=JSON.stringify({exportedAt:new Date().toISOString(),scope:'Incidencia individual',items:[record]});
+  feedback.textContent='Preparando la incidencia '+record.id+'…';
+  try{window.AndroidArchive.save(mode,data)}catch(e){feedback.textContent='No se pudo iniciar el guardado.';}
+ }
+ device.addEventListener('click',()=>saveOne('device'));drive.addEventListener('click',()=>saveOne('onedrive'));
+ choices.append(device,drive,feedback);box.append(arch,choices);
+}
+list.append(box)})}
  window.CRNLGetAdminIncidentArchive=function(){return JSON.stringify({exportedAt:new Date().toISOString(),scope:"Hasta 100 incidencias cargadas en administración; metadatos sin fotografías",items:incidents.map(x=>({id:x.id,status:x.status,elemento:x.elemento,descripcion:x.descripcion,responsable:x.responsable}))});};
  window.CRNLIncidentsResult=function(payload){try{const result=typeof payload==='string'?JSON.parse(payload):payload;if(!result||result.ok!==true||!Array.isArray(result.items)){incidents=[];status.textContent=result&&result.message?text(result.message):'No se pudieron cargar las incidencias.';render();return}incidents=result.items.filter(x=>x&&x.id&&allowed.has(x.status));status.textContent='Incidencias actualizadas.';render()}catch(e){status.textContent='Respuesta de incidencias no válida.'}}
  function refresh(){if(!bridge()||typeof bridge().list!=='function'){status.textContent='La sincronización de incidencias todavía no está conectada.';render();return}status.textContent='Cargando incidencias…';bridge().list()}

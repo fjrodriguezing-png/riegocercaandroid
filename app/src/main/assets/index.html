@@ -71,6 +71,12 @@ html,body{overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan
 #f6Preview{max-width:100%!important;max-height:160px!important;width:auto!important;height:auto!important;object-fit:contain!important;display:block}
 #f6Preview[style*="display:none"]{display:none!important}
 #f6BackToFields{width:100%;margin:10px 0;padding:12px;border-radius:9px;border:1px solid #147f99;background:#e4f5fa;color:#14516b;font-weight:800}
+</style><style id="crnlEqualPhotoButtons">
+#f6PhotoBox .crnlPhotoChoices{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;align-items:stretch!important;width:100%!important;max-width:100%!important;margin:12px 0!important}
+#f6PhotoBox .crnlFileChoice,#f6PhotoBox .crnlCameraChoice{display:flex!important;min-width:0!important;width:100%!important;margin:0!important;padding:0!important;align-items:stretch!important}
+#f6PhotoBox .crnlPhotoButton{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:58px!important;min-height:58px!important;max-height:58px!important;margin:0!important;padding:7px 5px!important;border:1px solid #087aab!important;border-radius:11px!important;background:#086d96!important;color:white!important;text-align:center!important;white-space:normal!important;overflow-wrap:break-word!important;font:700 clamp(11px,2.8vw,14px)/1.2 system-ui,sans-serif!important}
+#f6PhotoBox .crnlHiddenFile{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important;clip-path:inset(50%)!important}
+#f6PhotoBox .crnlPhotoButton:focus-visible{outline:3px solid #21a6d6;outline-offset:2px}
 </style></head>
 <body>
 <img id="bg" src="splash_nova_limia.jpg" alt="">
@@ -133,8 +139,8 @@ html,body{overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan
 <div id="f6PhotoBox" style="padding:10px;margin:10px 0;border:1px solid #8ca;border-radius:8px">
 <label for="f6Photo">📷 Fotografía de avería (opcional)</label>
 <div class="crnlPhotoChoices">
-  <div class="crnlFileChoice"><label for="f6Photo">🖼️ Seleccionar archivo</label><input id="f6Photo" type="file" accept="image/*" aria-label="Seleccionar fotografía de la galería"></div>
-  <div class="crnlCameraChoice"><button id="f6TakePhoto" type="button">📷 Sacar foto</button><input id="f6Camera" type="file" accept="image/*" capture="environment" aria-label="Sacar fotografía con la cámara" hidden></div>
+  <div class="crnlFileChoice"><button id="f6ChooseFile" type="button" class="crnlPhotoButton">🖼️ Seleccionar archivo</button><input id="f6Photo" type="file" accept="image/*" aria-label="Seleccionar fotografía" class="crnlHiddenFile"></div>
+  <div class="crnlCameraChoice"><button id="f6TakePhoto" type="button" class="crnlPhotoButton">📷 Sacar foto</button><input id="f6Camera" type="file" accept="image/*" capture="environment" aria-label="Sacar fotografía" class="crnlHiddenFile"></div>
 </div>
 <img id="f6Preview" alt="Vista previa de fotografía" style="display:none;max-width:100%;max-height:200px;object-fit:contain">
 <p id="f6Message" role="status" aria-live="polite">Selecciona una fotografía si quieres adjuntarla.</p>
@@ -382,6 +388,8 @@ list.append(box)})}
  'use strict';
  var input=document.getElementById('f6Photo'),img=document.getElementById('f6Preview'),msg=document.getElementById('f6Message');
  var camera=document.getElementById('f6Camera'),takePhoto=document.getElementById('f6TakePhoto');
+ var chooseFile=document.getElementById('f6ChooseFile');
+ if(chooseFile)chooseFile.addEventListener('click',function(){input.click();});
  if(camera&&takePhoto)takePhoto.addEventListener('click',function(){camera.click();});
  if(!input||!img||!msg)return;
  var backToFields=document.getElementById('f6BackToFields');

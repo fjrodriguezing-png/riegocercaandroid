@@ -54,8 +54,10 @@ public final class CRNLPdfArchiveBridge {
    try{
     byte[] pdf=buildPdf(incident,photo);
     String number=value(incident,"numero");
-    if(!number.matches("[0-9]{4}-[0-9]{4,8}"))number=incident.getId();
-    String filename="Nova_Limia_Incidencia_"+number+".pdf";
+    // Numero visible AAAA/NNNN; el separador / no es valido en nombres de archivo.
+    String safeNumber=number.matches("[0-9]{4}/[0-9]{4,8}")
+        ? number.replace('/', '-') : incident.getId();
+    String filename="Nova_Limia_Incidencia_"+safeNumber+".pdf";
     pending=pdf;
     activity.runOnUiThread(()->{
      try{

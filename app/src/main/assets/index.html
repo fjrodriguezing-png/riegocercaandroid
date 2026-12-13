@@ -398,6 +398,15 @@ render();
    window.scrollTo(0,0);
   },true);
  });
+ // Administracion tiene un boton propio, no usa la clase back-menu.
+ var adminBack=document.getElementById('adminBack');
+ if(adminBack)adminBack.addEventListener('click',function(event){
+  event.preventDefault();event.stopImmediatePropagation();event.stopPropagation();
+  document.querySelectorAll('.screen').forEach(function(panel){panel.classList.add('hidden');});
+  splash.classList.add('f7Open');
+  menu.classList.remove('hidden');
+  window.scrollTo(0,0);
+ },true);
  // Clicking outside an open menu also returns to the home, but never interrupts an active screen.
  document.addEventListener('click',function(){
   window.setTimeout(function(){

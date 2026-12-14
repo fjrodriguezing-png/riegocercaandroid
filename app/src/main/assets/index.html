@@ -321,7 +321,7 @@ render();
  box.append(photoBtn,photoMsg,photoImg);
  }
  /* CRNL_ARCHIVO_INDIVIDUAL_V1 */
-if(window.AndroidArchive && typeof window.AndroidArchive.save==='function'){
+if(window.AndroidPdfArchive && typeof window.AndroidPdfArchive.export==='function'){
  const arch=document.createElement('button');arch.type='button';arch.textContent='📁 ARCHIVAR ESTA INCIDENCIA';arch.style.cssText='margin:8px 0;padding:9px;border-radius:8px';
  const choices=document.createElement('div');choices.hidden=true;
  const feedback=document.createElement('p');feedback.setAttribute('role','status');
@@ -329,12 +329,12 @@ if(window.AndroidArchive && typeof window.AndroidArchive.save==='function'){
  const drive=document.createElement('button');drive.type='button';drive.textContent='Elegir OneDrive';
  arch.addEventListener('click',()=>{choices.hidden=!choices.hidden;});
  function saveOne(mode){
-  const record={id:x.id,status:x.status,elemento:x.elemento,descripcion:x.descripcion,responsable:x.responsable};
-  if(!record.id){feedback.textContent='No se encontró la referencia.';return;}
-  const data=JSON.stringify({exportedAt:new Date().toISOString(),scope:'Incidencia individual',items:[record]});
-  feedback.textContent='Preparando la incidencia '+record.id+'…';
-  try{window.AndroidArchive.save(mode,data)}catch(e){feedback.textContent='No se pudo iniciar el guardado.';}
+  if(!x.id){feedback.textContent='No se encontró la referencia.';return;}
+  feedback.textContent='Preparando PDF de la incidencia '+x.id+'…';
+  try{window.AndroidPdfArchive.export(String(x.id));}
+  catch(e){feedback.textContent='No se pudo iniciar el PDF.';}
  }
+
  device.addEventListener('click',()=>saveOne('device'));drive.addEventListener('click',()=>saveOne('onedrive'));
  choices.append(device,drive,feedback);box.append(arch,choices);
 }
@@ -513,21 +513,40 @@ list.append(box)})}
  if(!open||!options||!status)return;
  open.addEventListener('click',function(){options.hidden=!options.hidden;});
  function save(mode){
-  if(!window.AndroidArchive||typeof window.AndroidArchive.save!=='function'){
-   status.textContent='Falta conectar el módulo AndroidArchive. No se ha guardado ningún archivo.';return;
+  if(!window.AndroidPdfArchive || typeof window.AndroidPdfArchive.export!=='function'){
+   status.textContent='No está conectado el generador de PDF individual.';return;
   }
   if(typeof window.CRNLGetAdminIncidentArchive!=='function'){
    status.textContent='Abre y actualiza primero la bandeja de incidencias.';return;
   }
-  var content=window.CRNLGetAdminIncidentArchive();
-  var parsed=JSON.parse(content);
-  if(!parsed.items.length){status.textContent='No hay incidencias cargadas para archivar.';return;}
-  status.textContent='Preparando archivo de incidencias…';
-  try{window.AndroidArchive.save(mode,content);}catch(e){status.textContent='No se pudo iniciar el guardado.';}
+  var parsed;
+  try{parsed=JSON.parse(window.CRNLGetAdminIncidentArchive());}
+  catch(e){status.textContent='No se pudo leer la lista de incidencias.';return;}
+  var items=Array.isArray(parsed.items)?parsed.items.filter(x=>x&&x.id):[];
+  if(!items.length){status.textContent='No hay incidencias cargadas.';return;}
+  var existing=document.getElementById('crnlPdfChoose');
+  if(existing)existing.remove();
+  var wrapper=document.createElement('div');wrapper.id='crnlPdfChoose';
+  wrapper.style.cssText='padding:10px;margin:10px 0;background:#e8f7e9;border-radius:8px';
+  var label=document.createElement('label');label.textContent='Elige la incidencia que deseas guardar en PDF';
+  label.style.cssText='display:block;font-weight:700;margin-bottom:8px';
+  var select=document.createElement('select');select.style.cssText='width:100%;padding:10px';
+  items.forEach(function(x){var option=document.createElement('option');option.value=String(x.id);option.textContent=String(x.numero||x.id)+' · '+String(x.elemento||'Incidencia');select.appendChild(option);});
+  var confirm=document.createElement('button');confirm.type='button';confirm.textContent='Guardar PDF de esta incidencia';
+  confirm.style.cssText='background:#b9efc5;color:#174d29;border:2px solid #4b9862;padding:10px;margin-top:8px;width:100%';
+  confirm.addEventListener('click',function(){
+   status.textContent='Preparando PDF individual…';
+   try{window.AndroidPdfArchive.export(select.value);wrapper.remove();}
+   catch(e){status.textContent='No se pudo iniciar el guardado en PDF.';}
+  });
+  wrapper.append(label,select,confirm);status.parentNode.insertBefore(wrapper,status);
+  status.textContent='Después podrás elegir Dispositivo u OneDrive en el selector de Android.';
  }
+
  document.getElementById('f8ArchiveDevice').addEventListener('click',function(){save('device');});
  document.getElementById('f8ArchiveOneDrive').addEventListener('click',function(){save('onedrive');});
  window.CRNLArchiveResult=function(msg){status.textContent=String(msg||'');};
+ window.CRNLPdfArchiveResult=function(msg){status.textContent=String(msg||'');};
 })();
 </script></body>
 </html>

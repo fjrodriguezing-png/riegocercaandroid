@@ -46,6 +46,7 @@ public final class IncidentsBridge {
                     try {
                         o.put("id",doc.getId());
                         o.put("status",doc.getString("status"));
+                        o.put("numero",doc.getString("numero"));
                         o.put("elemento",doc.getString("elemento"));
                         o.put("descripcion",doc.getString("descripcion"));
                         o.put("responsable",doc.getString("responsable"));
@@ -60,18 +61,38 @@ public final class IncidentsBridge {
             if(id==null || id.length()<1 || id.length()>180 || id.contains("/")) { respond(false,"Identificador no válido.",null);return; }
             authorized(user -> {
                 com.google.firebase.firestore.DocumentReference ref=db.collection("incidencias").document(id);
+                // Annual sequence is allocated only when an administrator assumes an incident.
+                java.util.Calendar clock=java.util.Calendar.getInstance(
+                    java.util.TimeZone.getTimeZone("Europe/Madrid"));
+                final String year=String.valueOf(clock.get(java.util.Calendar.YEAR));
+                com.google.firebase.firestore.DocumentReference counter=
+                    db.collection("contadoresIncidencias").document(year);
                 db.runTransaction(tx -> {
+                    // All reads must precede all writes in a Firestore transaction.
                     DocumentSnapshot doc=tx.get(ref);
-                    if(!doc.exists() || !"pendiente".equals(doc.getString("status"))) throw new IllegalStateException("Incidencia no disponible.");
+                    DocumentSnapshot countDoc=tx.get(counter);
+                    if(!doc.exists() || !"pendiente".equals(doc.getString("status")))
+                        throw new IllegalStateException("Incidencia no disponible.");
+                    if(doc.contains("numero") && doc.getString("numero")!=null
+                            && !doc.getString("numero").isEmpty())
+                        throw new IllegalStateException("La incidencia ya tiene número.");
+                    Long previous=countDoc.exists()?countDoc.getLong("ultimo"):null;
+                    long next=(previous==null?0L:previous)+1L;
+                    if(next>9999L)throw new IllegalStateException("Se agotó la numeración anual.");
+                    String number=String.format(java.util.Locale.ROOT,"%s-%04d",year,next);
                     java.util.Map<String,Object> changes=new java.util.HashMap<>();
                     changes.put("status","asumida");
                     changes.put("responsableUid",user.getUid());
                     changes.put("responsable",user.getEmail()==null?user.getUid():user.getEmail());
                     changes.put("asumidaAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
+                    changes.put("numero",number);
+                    tx.set(counter,java.util.Collections.singletonMap("ultimo",next));
                     tx.update(ref,changes);
-                    return null;
-                }).addOnSuccessListener(unused -> list())
-                  .addOnFailureListener(e -> respond(false,"No se pudo asumir: ya puede estar asignada.",null));
+                    return number;
+                }).addOnSuccessListener(number -> list())
+                  .addOnFailureListener(e -> respond(false,
+                      "No se pudo asumir ni numerar la incidencia: " +
+                      (e.getMessage()==null?"revisa permisos del contador.":e.getMessage()),null));
             });
         });
     }

@@ -324,13 +324,15 @@ render();
 if(window.AndroidPdfArchive && typeof window.AndroidPdfArchive.export==='function'){
  const arch=document.createElement('button');arch.type='button';arch.textContent='📁 ARCHIVAR ESTA INCIDENCIA';arch.style.cssText='margin:8px 0;padding:9px;border-radius:8px';
  const choices=document.createElement('div');choices.hidden=true;
- const feedback=document.createElement('p');feedback.setAttribute('role','status');
+ const feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.className='crnl-pdf-feedback';
  const device=document.createElement('button');device.type='button';device.textContent='Guardar en dispositivo';
  const drive=document.createElement('button');drive.type='button';drive.textContent='Elegir OneDrive';
  arch.addEventListener('click',()=>{choices.hidden=!choices.hidden;});
  function saveOne(mode){
   if(!x.id){feedback.textContent='No se encontró la referencia.';return;}
   feedback.textContent='Preparando PDF de la incidencia '+x.id+'…';
+  feedback.dataset.waiting='yes';
+  setTimeout(function(){if(feedback.dataset.waiting==='yes' && feedback.textContent.indexOf('Preparando PDF')>=0){feedback.textContent='Sin respuesta del generador de PDF tras 30 segundos. No vuelvas a pulsar; comprueba la numeración y la conexión.';feedback.dataset.waiting='no';}},30000);
   try{window.AndroidPdfArchive.export(String(x.id));}
   catch(e){feedback.textContent='No se pudo iniciar el PDF.';}
  }
@@ -546,7 +548,15 @@ list.append(box)})}
  document.getElementById('f8ArchiveDevice').addEventListener('click',function(){save('device');});
  document.getElementById('f8ArchiveOneDrive').addEventListener('click',function(){save('onedrive');});
  window.CRNLArchiveResult=function(msg){status.textContent=String(msg||'');};
- window.CRNLPdfArchiveResult=function(msg){status.textContent=String(msg||'');};
+ window.CRNLPdfArchiveResult=function(msg){
+  var text=String(msg||'');status.textContent=text;
+  document.querySelectorAll('.crnl-pdf-feedback').forEach(function(el){
+   if(el.dataset.waiting==='yes'){
+    el.textContent=text;
+    if(!/^(Consultando|Preparando|Elige Dispositivo)/i.test(text))el.dataset.waiting='no';
+   }
+  });
+ };
 })();
 </script></body>
 </html>

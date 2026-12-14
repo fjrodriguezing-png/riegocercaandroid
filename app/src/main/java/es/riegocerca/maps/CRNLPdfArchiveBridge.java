@@ -52,12 +52,13 @@ public final class CRNLPdfArchiveBridge {
  private void prepare(DocumentSnapshot incident,DocumentSnapshot photo){
   new Thread(()->{
    try{
+    String number=value(incident,"numero").trim().replace('/', '-');
+    if(!number.matches("[0-9]{4}-[0-9]{4,8}")){
+     activity.runOnUiThread(()->{busy=false;status("La incidencia no tiene numeración AÑO-NÚMERO válida. No se generó un PDF con nombre incorrecto.");});
+     return;
+    }
     byte[] pdf=buildPdf(incident,photo);
-    String number=value(incident,"numero");
-    // Numero visible AAAA/NNNN; el separador / no es valido en nombres de archivo.
-    String safeNumber=number.matches("[0-9]{4}/[0-9]{4,8}")
-        ? number.replace('/', '-') : incident.getId();
-    String filename="Nova_Limia_Incidencia_"+safeNumber+".pdf";
+    String filename=number+".pdf";
     pending=pdf;
     activity.runOnUiThread(()->{
      try{
@@ -78,7 +79,7 @@ public final class CRNLPdfArchiveBridge {
   paint.setTextSize(19);paint.setFakeBoldText(true);canvas.drawText("NOVA LIMIA - FICHA DE INCIDENCIA",35,48,paint);
   paint.setTextSize(11);paint.setFakeBoldText(false);
   int y=85;
-  String[][] rows={{"Número",value(incident,"numero")},{"Referencia",incident.getId()},
+  String[][] rows={{"Número",value(incident,"numero").replace('/', '-')},{"Referencia",incident.getId()},
    {"Fecha",value(incident,"createdAt")},{"Elemento",value(incident,"elemento")},
    {"Estado",value(incident,"status")},{"Tipo",value(incident,"tipo")},
    {"Urgencia",value(incident,"urgencia")},{"Comunicante",value(incident,"comunicante")},

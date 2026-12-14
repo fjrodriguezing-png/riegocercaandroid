@@ -185,6 +185,7 @@ public class MainActivity extends Activity {
                         camera.putExtra(MediaStore.EXTRA_OUTPUT, pendingCameraUri);
                         camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         if (camera.resolveActivity(getPackageManager()) != null) {
+                            camera.setClipData(android.content.ClipData.newUri(getContentResolver(), "Foto incidencia Nova Limia", pendingCameraUri));
                             chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{camera});
                         } else {
                             getContentResolver().delete(pendingCameraUri, null, null);

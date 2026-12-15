@@ -343,7 +343,7 @@ if(window.AndroidPdfArchive && typeof window.AndroidPdfArchive.export==='functio
   feedback.textContent='Preparando PDF de la incidencia '+x.id+'…';
   feedback.dataset.waiting='yes';
   setTimeout(function(){if(feedback.dataset.waiting==='yes' && feedback.textContent.indexOf('Preparando PDF')>=0){feedback.textContent='Sin respuesta del generador de PDF tras 30 segundos. No vuelvas a pulsar; comprueba la numeración y la conexión.';feedback.dataset.waiting='no';}},30000);
-  try{window.AndroidPdfArchive.export(String(x.id));}
+  try{if(mode==='onedrive' && typeof window.AndroidPdfArchive.sharePdf==='function')window.AndroidPdfArchive.sharePdf(String(x.id));else window.AndroidPdfArchive.export(String(x.id));}
   catch(e){feedback.textContent='No se pudo iniciar el PDF.';}
  }
 
@@ -548,11 +548,11 @@ list.append(box)})}
   confirm.style.cssText='background:#b9efc5;color:#174d29;border:2px solid #4b9862;padding:10px;margin-top:8px;width:100%';
   confirm.addEventListener('click',function(){
    status.textContent='Preparando PDF individual…';
-   try{window.AndroidPdfArchive.export(select.value);wrapper.remove();}
+   try{if(mode==='onedrive' && typeof window.AndroidPdfArchive.sharePdf==='function')window.AndroidPdfArchive.sharePdf(select.value);else window.AndroidPdfArchive.export(select.value);wrapper.remove();}
    catch(e){status.textContent='No se pudo iniciar el guardado en PDF.';}
   });
   wrapper.append(label,select,confirm);status.parentNode.insertBefore(wrapper,status);
-  status.textContent='Después podrás elegir Dispositivo u OneDrive en el selector de Android.';
+  status.textContent=mode==='onedrive'?'Después se abrirá Compartir para elegir OneDrive.':'Después se abrirá el selector para guardar en dispositivo.';
  }
 
  document.getElementById('f8ArchiveDevice').addEventListener('click',function(){save('device');});

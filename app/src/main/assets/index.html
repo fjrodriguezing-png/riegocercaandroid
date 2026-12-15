@@ -129,7 +129,7 @@ html body #incidentForm .crnl-desc-row textarea#incDescription{display:block!imp
 <p>Las incidencias se mostrarán cuando esté conectada la base de datos.</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
 <button id="incidentRefresh" type="button">Actualizar incidencias</button>
-<select id="incidentFilter" aria-label="Filtrar incidencias"><option value="all">Todas</option><option value="pendiente">Pendientes</option><option value="asumida">Asumidas</option><option value="en_reparacion">En reparación</option><option value="solucionada">Solucionadas</option></select>
+<select id="incidentFilter" aria-label="Filtrar incidencias"><option value="all">Todas</option><option value="pendiente">Pendientes</option><option value="asumida">Asumidas</option><option value="en_reparacion">En reparación</option><option value="solucionada">Archivadas / solucionadas</option></select>
 </div>
 <p id="incidentStatus" role="status" aria-live="polite">Sin sincronización configurada.</p>
 <div id="incidentList"></div>
@@ -303,11 +303,24 @@ render();
 <script>
 (function(){
  const list=document.getElementById('incidentList'),status=document.getElementById('incidentStatus'),filter=document.getElementById('incidentFilter');
+ const search=document.createElement('input');
+ search.type='search';search.id='crnlIncidentSearch';
+ search.placeholder='Buscar por número, elemento, descripción o comunicante';
+ search.setAttribute('aria-label','Buscar incidencias');
+ search.style.cssText='display:block;width:100%;padding:12px;margin:10px 0;border:1px solid #8ca;border-radius:8px;box-sizing:border-box';
+ filter.insertAdjacentElement('afterend',search);
+
  let incidents=[];
  const bridge=()=>window.AndroidIncidents;
  const text=(value)=>String(value==null?'':value);
  const allowed=new Set(['pendiente','asumida','en_reparacion','solucionada']);
- function render(){list.replaceChildren();const chosen=filter.value;const items=incidents.filter(x=>chosen==='all'||x.status===chosen);if(!items.length){const p=document.createElement('p');p.textContent='No hay incidencias disponibles para este filtro.';list.append(p);return}
+ function render(){list.replaceChildren();const chosen=filter.value;const query=search.value.trim().toLocaleLowerCase('es');
+ const items=incidents.filter(x=>{
+  const matchesState=chosen==='all'?x.status!=='solucionada':x.status===chosen;
+  const content=[x.numero,x.id,x.elemento,x.descripcion,x.comunicante,x.responsable]
+    .map(v=>text(v).toLocaleLowerCase('es')).join(' ');
+  return matchesState && (!query || content.includes(query));
+ });if(!items.length){const p=document.createElement('p');p.textContent='No hay incidencias disponibles para este filtro.';list.append(p);return}
  items.slice(0,200).forEach(x=>{const box=document.createElement('article');box.style.cssText='border:1px solid #a9b7c6;border-radius:10px;padding:12px;margin:8px 0';
  const title=document.createElement('strong');title.textContent='Incidencia '+text(x.id);box.append(title);
  for(const [label,val] of [['Estado',x.status],['Elemento',x.elemento],['Descripción',x.descripcion],['Responsable',x.responsable],['Observaciones',x.observaciones]]){const p=document.createElement('p');p.textContent=label+': '+text(val||'Sin asignar');box.append(p)}
@@ -407,7 +420,7 @@ list.append(box)})}
  if(r&&r.ok===true)refresh();else render();
  }catch(e){status.textContent='Respuesta de reparación no válida.'}
  };
- document.getElementById('incidentRefresh').addEventListener('click',refresh);filter.addEventListener('change',render);
+ document.getElementById('incidentRefresh').addEventListener('click',refresh);filter.addEventListener('change',render);search.addEventListener('input',render);
  window.CRNLRefreshIncidents=refresh;
  const previous=window.CRNLAdminAuthResult;
  if(typeof previous==='function'){window.CRNLAdminAuthResult=function(r){previous(r);try{const data=typeof r==='string'?JSON.parse(r):r;if(data&&data.ok===true)refresh();else{incidents=[];list.replaceChildren();status.textContent='Accede como administrador para consultar incidencias.'}}catch(e){}}}

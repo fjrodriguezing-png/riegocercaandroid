@@ -58,4 +58,62 @@ public final class IncidentsRepairBridge {
    }).addOnFailureListener(e -> result(false,"No se pudo verificar la autorización."));
   });
  }
+ /** Edits an already solved incident; the original number and photo are untouched. */
+ @JavascriptInterface public void editArchived(String id,String description,String observations,
+                                              String reporter,String phone) {
+  activity.runOnUiThread(() -> {
+   if(id==null || id.isEmpty() || id.length()>180 || id.contains("/")) {
+    result(false,"Identificador no válido.");return;
+   }
+   final String desc=description==null?"":description.trim();
+   final String obs=observations==null?"":observations.trim();
+   final String name=reporter==null?"":reporter.trim();
+   final String tel=phone==null?"":phone.trim();
+   if(desc.length()<10 || desc.length()>2000 || obs.length()>2000
+       || name.length()<2 || name.length()>120 || tel.length()>30) {
+    result(false,"Revisa las longitudes de descripción, observaciones, nombre y teléfono.");return;
+   }
+   FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
+   if(user==null){result(false,"Inicia sesión.");return;}
+   db.collection("admins").document(user.getUid()).get().addOnSuccessListener(adminDoc -> {
+    String role=adminDoc.getString("role");
+    if(!Boolean.TRUE.equals(adminDoc.getBoolean("active")) ||
+       !("principal".equals(role)||"admin".equals(role))) {
+     result(false,"Sin permisos de administración.");return;
+    }
+    DocumentReference ref=db.collection("incidencias").document(id);
+    DocumentReference audit=db.collection("historialEdicionesIncidencias").document();
+    db.runTransaction(tx -> {
+     DocumentSnapshot incident=tx.get(ref);
+     if(!incident.exists() || !"solucionada".equals(incident.getString("status")))
+      throw new IllegalStateException("Solo se pueden editar incidencias solucionadas.");
+     Map<String,Object> changes=new HashMap<>();
+     changes.put("descripcion",desc);
+     changes.put("observaciones",obs);
+     changes.put("comunicante",name);
+     changes.put("telefono",tel);
+     changes.put("ultimaEdicionAt",FieldValue.serverTimestamp());
+     changes.put("ultimaEdicionUid",user.getUid());
+     Map<String,Object> history=new HashMap<>();
+     history.put("incidenciaId",id);
+     history.put("numero",incident.getString("numero")==null?"":incident.getString("numero"));
+     history.put("editorUid",user.getUid());
+     history.put("fecha",FieldValue.serverTimestamp());
+     history.put("descripcionAnterior",incident.getString("descripcion")==null?"":incident.getString("descripcion"));
+     history.put("observacionesAnteriores",incident.getString("observaciones")==null?"":incident.getString("observaciones"));
+     history.put("comunicanteAnterior",incident.getString("comunicante")==null?"":incident.getString("comunicante"));
+     history.put("telefonoAnterior",incident.getString("telefono")==null?"":incident.getString("telefono"));
+     history.put("descripcionNueva",desc);
+     history.put("observacionesNuevas",obs);
+     history.put("comunicanteNuevo",name);
+     history.put("telefonoNuevo",tel);
+     tx.update(ref,changes);
+     tx.set(audit,history);
+     return null;
+    }).addOnSuccessListener(unused -> result(true,"Incidencia actualizada. Genera de nuevo el PDF."))
+      .addOnFailureListener(e -> result(false,"No se pudo guardar la edición. Comprueba permisos y estado."));
+   }).addOnFailureListener(e -> result(false,"No se pudo comprobar la autorización."));
+  });
+ }
+
 }

@@ -312,6 +312,43 @@ render();
  const title=document.createElement('strong');title.textContent='Incidencia '+text(x.id);box.append(title);
  for(const [label,val] of [['Estado',x.status],['Elemento',x.elemento],['Descripción',x.descripcion],['Responsable',x.responsable],['Observaciones',x.observaciones]]){const p=document.createElement('p');p.textContent=label+': '+text(val||'Sin asignar');box.append(p)}
  if(x.status==='pendiente'){const b=document.createElement('button');b.type='button';b.textContent='ASUMIR INCIDENCIA';b.addEventListener('click',()=>{if(!bridge()||typeof bridge().assume!=='function'){status.textContent='La sincronización de incidencias todavía no está conectada.';return}b.disabled=true;bridge().assume(text(x.id))});box.append(b)}
+ if(x.status==='solucionada'){
+  const edit=document.createElement('button');edit.type='button';edit.textContent='EDITAR INCIDENCIA ARCHIVADA';
+  edit.style.cssText='background:#b9efc5;color:#174d29;border:2px solid #4b9862;margin:8px 0;padding:10px;border-radius:8px';
+  const editor=document.createElement('div');editor.hidden=true;
+  editor.style.cssText='padding:12px;border:1px solid #9ab;border-radius:8px;background:#f5faf5';
+  const fields=[
+   ['Descripción', 'descripcion', 2000, true],
+   ['Observaciones', 'observaciones', 2000, true],
+   ['Nombre del comunicante', 'comunicante', 120, false],
+   ['Teléfono', 'telefono', 30, false]
+  ];
+  const inputs={};
+  fields.forEach(([label,key,max,multi])=>{
+   const row=document.createElement('label');row.textContent=label;row.style.cssText='display:block;margin:8px 0;font-weight:700';
+   const field=document.createElement(multi?'textarea':'input');
+   field.value=text(x[key]);field.maxLength=max;
+   if(multi)field.rows=4;
+   field.style.cssText='display:block;width:100%;padding:8px;margin-top:6px;box-sizing:border-box';
+   row.append(field);editor.append(row);inputs[key]=field;
+  });
+  const help=document.createElement('p');help.textContent='El número y la fotografía original no se modificarán.';
+  const save=document.createElement('button');save.type='button';save.textContent='GUARDAR CAMBIOS';
+  save.style.cssText='background:#b9efc5;color:#174d29;border:2px solid #4b9862;padding:10px;border-radius:8px';
+  save.addEventListener('click',()=>{
+   if(!window.AndroidRepair || typeof window.AndroidRepair.editArchived!=='function'){
+    status.textContent='El módulo de edición archivada no está conectado.';return;
+   }
+   const d=inputs.descripcion.value.trim(),o=inputs.observaciones.value.trim();
+   const n=inputs.comunicante.value.trim(),t=inputs.telefono.value.trim();
+   if(d.length<10 || n.length<2){status.textContent='Descripción mínima de 10 caracteres y nombre mínimo de 2.';return;}
+   save.disabled=true;status.textContent='Guardando edición…';
+   try{window.AndroidRepair.editArchived(text(x.id),d,o,n,t);}
+   catch(e){save.disabled=false;status.textContent='No se pudo iniciar la edición.';}
+  });
+  editor.append(help,save);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;});
+  box.append(edit,editor);
+ }
  if(x.status==='asumida'||x.status==='en_reparacion'){
    const notes=document.createElement('textarea');notes.placeholder='Observaciones de reparación (máximo 2000 caracteres)';notes.maxLength=2000;notes.rows=3;notes.style.cssText='display:block;width:100%;max-width:100%;margin:10px 0';notes.value=text(x.observaciones);box.append(notes);
    const action=document.createElement('button');action.type='button';action.textContent=x.status==='asumida'?'INICIAR REPARACIÓN':'MARCAR COMO SOLUCIONADA';

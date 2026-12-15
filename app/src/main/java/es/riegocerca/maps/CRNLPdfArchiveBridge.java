@@ -2,6 +2,9 @@ package es.riegocerca.maps;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.ContentValues;
+import android.os.Build;
+import android.provider.MediaStore;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -28,15 +31,18 @@ public final class CRNLPdfArchiveBridge {
  private final FirebaseFirestore db = FirebaseFirestore.getInstance();
  private byte[] pending;
  private boolean busy;
+ private boolean shareToOneDrive;
  public CRNLPdfArchiveBridge(Activity activity, WebView web) {this.activity=activity;this.web=web;}
  private void status(String text) {activity.runOnUiThread(()->web.evaluateJavascript("window.CRNLPdfArchiveResult && window.CRNLPdfArchiveResult("+JSONObject.quote(text)+")",null));}
- @JavascriptInterface public void export(String incidentId) {
-  activity.runOnUiThread(()->{
+ @JavascriptInterface public void export(String incidentId) { startExport(incidentId,false); }
+ @JavascriptInterface public void sharePdf(String incidentId) { startExport(incidentId,true); }
+ private void startExport(String incidentId,boolean share) {
+  activity.runOnUiThread(() -> {
    if(busy){status("Hay un archivado en curso.");return;}
    if(incidentId==null||!incidentId.matches("[A-Za-z0-9]{1,100}")){status("Referencia incorrecta.");return;}
    FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
    if(user==null||user.isAnonymous()){status("Inicia sesión como administrador.");return;}
-   busy=true;
+   busy=true;shareToOneDrive=share;
    db.collection("admins").document(user.getUid()).get().addOnSuccessListener(admin->{
     String role=admin.getString("role");
     if(!Boolean.TRUE.equals(admin.getBoolean("active"))||!("admin".equals(role)||"principal".equals(role))){busy=false;status("Sin permisos de administración.");return;}
@@ -59,10 +65,47 @@ public final class CRNLPdfArchiveBridge {
     }
     byte[] pdf=buildPdf(incident,photo);
     String filename=number+".pdf";
-    pending=pdf;
-    activity.runOnUiThread(()->{
-     try{
-      Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+      if(shareToOneDrive){
+       // Android 10+: create a real content URI so OneDrive can read the PDF.
+       if(Build.VERSION.SDK_INT < 29){
+        activity.runOnUiThread(()->{busy=false;status("Compartir PDF requiere Android 10 o posterior en esta versión.");});
+        return;
+       }
+       try{
+        ContentValues values=new ContentValues();
+        values.put(MediaStore.Downloads.DISPLAY_NAME,filename);
+        values.put(MediaStore.Downloads.MIME_TYPE,"application/pdf");
+        values.put(MediaStore.Downloads.RELATIVE_PATH,"Download/NovaLimiaCompartir");
+        values.put(MediaStore.Downloads.IS_PENDING,1);
+        Uri uri=activity.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+        if(uri==null)throw new Exception("No se pudo crear el documento temporal");
+        try{
+         try(OutputStream output=activity.getContentResolver().openOutputStream(uri)){
+          if(output==null)throw new Exception("No se pudo escribir el PDF");
+          output.write(pdf);
+         }
+         ContentValues ready=new ContentValues();ready.put(MediaStore.Downloads.IS_PENDING,0);
+         activity.getContentResolver().update(uri,ready,null,null);
+        }catch(Exception e){activity.getContentResolver().delete(uri,null,null);throw e;}
+        activity.runOnUiThread(()->{
+         try{
+          Intent send=new Intent(Intent.ACTION_SEND);
+          send.setType("application/pdf");
+          send.putExtra(Intent.EXTRA_STREAM,uri);
+          send.setClipData(android.content.ClipData.newUri(activity.getContentResolver(),filename,uri));
+          send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+          activity.startActivity(Intent.createChooser(send,"Compartir PDF con OneDrive"));
+          status("Elige OneDrive y confirma allí la carga del PDF. Se conserva una copia temporal en Descargas/NovaLimiaCompartir.");
+         }catch(Exception e){status("No se pudo abrir Compartir de Android.");}
+         finally{busy=false;}
+        });
+       }catch(Exception e){activity.runOnUiThread(()->{busy=false;status("No se pudo preparar el PDF para compartir.");});}
+       return;
+      }
+      pending=pdf;
+      activity.runOnUiThread(()->{
+       try{
+        Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
       i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/pdf");
       i.putExtra(Intent.EXTRA_TITLE,filename);
       activity.startActivityForResult(i,REQUEST_PDF);

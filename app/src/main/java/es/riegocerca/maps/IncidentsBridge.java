@@ -49,6 +49,9 @@ public final class IncidentsBridge {
                         o.put("numero",doc.getString("numero"));
                         o.put("elemento",doc.getString("elemento"));
                         o.put("descripcion",doc.getString("descripcion"));
+                        o.put("observaciones",doc.getString("observaciones"));
+                        o.put("comunicante",doc.getString("comunicante"));
+                        o.put("telefono",doc.getString("telefono"));
                         o.put("responsable",doc.getString("responsable"));
                         items.put(o);
                     } catch(Exception ignored) { }

@@ -313,7 +313,10 @@ render();
  for(const [label,val] of [['Estado',x.status],['Elemento',x.elemento],['Descripción',x.descripcion],['Responsable',x.responsable],['Observaciones',x.observaciones]]){const p=document.createElement('p');p.textContent=label+': '+text(val||'Sin asignar');box.append(p)}
  if(x.status==='pendiente'){const b=document.createElement('button');b.type='button';b.textContent='ASUMIR INCIDENCIA';b.addEventListener('click',()=>{if(!bridge()||typeof bridge().assume!=='function'){status.textContent='La sincronización de incidencias todavía no está conectada.';return}b.disabled=true;bridge().assume(text(x.id))});box.append(b)}
  if(x.status==='solucionada'){
+  const fieldsReady=['descripcion','observaciones','comunicante','telefono'].every(k=>Object.prototype.hasOwnProperty.call(x,k)&&x[k]!==null);
   const edit=document.createElement('button');edit.type='button';edit.textContent='EDITAR INCIDENCIA ARCHIVADA';
+  if(!fieldsReady){edit.disabled=true;edit.title='Datos incompletos: actualiza la bandeja';}
+
   edit.style.cssText='background:#b9efc5;color:#174d29;border:2px solid #4b9862;margin:8px 0;padding:10px;border-radius:8px';
   const editor=document.createElement('div');editor.hidden=true;
   editor.style.cssText='padding:12px;border:1px solid #9ab;border-radius:8px;background:#f5faf5';
@@ -323,6 +326,12 @@ render();
    ['Nombre del comunicante', 'comunicante', 120, false],
    ['Teléfono', 'telefono', 30, false]
   ];
+  const required=['descripcion','comunicante','telefono'];
+  const missing=required.filter(k=>!Object.prototype.hasOwnProperty.call(x,k) || x[k]===null);
+  if(missing.length){
+   const warn=document.createElement('p');warn.textContent='Faltan datos originales ('+missing.join(', ')+'). Edición bloqueada para evitar pérdida de información.';
+   editor.append(warn);box.append(edit,editor);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;});
+  }else{
   const inputs={};
   fields.forEach(([label,key,max,multi])=>{
    const row=document.createElement('label');row.textContent=label;row.style.cssText='display:block;margin:8px 0;font-weight:700';
@@ -348,6 +357,7 @@ render();
   });
   editor.append(help,save);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;});
   box.append(edit,editor);
+  }
  }
  if(x.status==='asumida'||x.status==='en_reparacion'){
    const notes=document.createElement('textarea');notes.placeholder='Observaciones de reparación (máximo 2000 caracteres)';notes.maxLength=2000;notes.rows=3;notes.style.cssText='display:block;width:100%;max-width:100%;margin:10px 0';notes.value=text(x.observaciones);box.append(notes);

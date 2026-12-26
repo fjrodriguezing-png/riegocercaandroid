@@ -328,11 +328,11 @@ render();
  if(x.status==='solucionada'){
   const fieldsReady=['descripcion','observaciones','comunicante','telefono'].every(k=>Object.prototype.hasOwnProperty.call(x,k)&&x[k]!==null);
   const edit=document.createElement('button');edit.type='button';edit.textContent='EDITAR INCIDENCIA ARCHIVADA';
-  if(!fieldsReady){edit.title='Abrir detalles de edición y comprobar los datos disponibles';}
+  if(!fieldsReady){edit.title='Consulta los datos incompletos';}
 
   edit.style.cssText='background:#b9efc5;color:#174d29;border:2px solid #4b9862;margin:8px 0;padding:10px;border-radius:8px';
   const editor=document.createElement('div');editor.hidden=true;
-  editor.style.cssText='display:none;padding:12px;border:1px solid #9ab;border-radius:8px;background:#f5faf5';
+  editor.style.cssText='padding:12px;border:1px solid #9ab;border-radius:8px;background:#f5faf5';
   const fields=[
    ['Descripción', 'descripcion', 2000, true],
    ['Observaciones', 'observaciones', 2000, true],
@@ -343,7 +343,7 @@ render();
   const missing=required.filter(k=>!Object.prototype.hasOwnProperty.call(x,k) || x[k]===null);
   if(missing.length){
    const warn=document.createElement('p');warn.textContent='Faltan datos originales ('+missing.join(', ')+'). Edición bloqueada para evitar pérdida de información.';
-   editor.append(warn);box.append(edit,editor);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;editor.style.display=editor.hidden?'none':'block';});
+   editor.append(warn);box.append(edit,editor);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;});
   }else{
   const inputs={};
   fields.forEach(([label,key,max,multi])=>{
@@ -368,11 +368,26 @@ render();
    try{window.AndroidRepair.editArchived(text(x.id),d,o,n,t);}
    catch(e){save.disabled=false;status.textContent='No se pudo iniciar la edición.';}
   });
-  editor.append(help,save);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;editor.style.display=editor.hidden?'none':'block';});
+  editor.append(help,save);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;});
   box.append(edit,editor);
   }
+  const reopen=document.createElement('section');
+  reopen.style.cssText='padding:10px;margin:10px 0;border:1px solid #8ca;border-radius:8px';
+  const heading=document.createElement('strong');heading.textContent='Reabrir incidencia solucionada';reopen.append(heading);
+  const dateLabel=document.createElement('label');dateLabel.textContent='Fecha del cambio de estado';dateLabel.style.display='block';
+  const dateInput=document.createElement('input');dateInput.type='date';dateInput.value=new Date().toISOString().slice(0,10);dateLabel.append(dateInput);reopen.append(dateLabel);
+  const noteLabel=document.createElement('label');noteLabel.textContent='Nota del cambio';noteLabel.style.display='block';
+  const noteInput=document.createElement('textarea');noteInput.rows=3;noteInput.maxLength=2000;noteInput.style.cssText='display:block;width:100%;box-sizing:border-box';noteLabel.append(noteInput);reopen.append(noteLabel);
+  const reopenButton=document.createElement('button');reopenButton.type='button';reopenButton.textContent='REABRIR COMO EN REPARACIÓN';
+  reopenButton.addEventListener('click',()=>{
+   if(!dateInput.value||!noteInput.value.trim()){status.textContent='Indica una fecha y una nota.';return;}
+   if(!window.AndroidRepair||typeof window.AndroidRepair.reopenArchived!=='function'){status.textContent='Actualiza el módulo Android de reparaciones.';return;}
+   reopenButton.disabled=true;status.textContent='Solicitando reapertura…';
+   try{window.AndroidRepair.reopenArchived(text(x.id),dateInput.value,noteInput.value.trim());}
+   catch(e){reopenButton.disabled=false;status.textContent='No se pudo iniciar la reapertura.';}
+  });reopen.append(reopenButton);box.append(reopen);
  }
- if(x.status==='asumida'||x.status==='en_reparacion'){
+ if(x.status==='asumida' ||x.status==='en_reparacion'){
    const notes=document.createElement('textarea');notes.placeholder='Observaciones de reparación (máximo 2000 caracteres)';notes.maxLength=2000;notes.rows=3;notes.style.cssText='display:block;width:100%;max-width:100%;margin:10px 0';notes.value=text(x.observaciones);box.append(notes);
    const action=document.createElement('button');action.type='button';action.textContent=x.status==='asumida'?'INICIAR REPARACIÓN':'MARCAR COMO SOLUCIONADA';
    action.addEventListener('click',()=>{

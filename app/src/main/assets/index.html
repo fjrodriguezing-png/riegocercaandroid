@@ -328,11 +328,11 @@ render();
  if(x.status==='solucionada'){
   const fieldsReady=['descripcion','observaciones','comunicante','telefono'].every(k=>Object.prototype.hasOwnProperty.call(x,k)&&x[k]!==null);
   const edit=document.createElement('button');edit.type='button';edit.textContent='EDITAR INCIDENCIA ARCHIVADA';
-  if(!fieldsReady){edit.disabled=true;edit.title='Datos incompletos: actualiza la bandeja';}
+  if(!fieldsReady){edit.title='Abrir detalles de edición y comprobar los datos disponibles';}
 
   edit.style.cssText='background:#b9efc5;color:#174d29;border:2px solid #4b9862;margin:8px 0;padding:10px;border-radius:8px';
   const editor=document.createElement('div');editor.hidden=true;
-  editor.style.cssText='padding:12px;border:1px solid #9ab;border-radius:8px;background:#f5faf5';
+  editor.style.cssText='display:none;padding:12px;border:1px solid #9ab;border-radius:8px;background:#f5faf5';
   const fields=[
    ['Descripción', 'descripcion', 2000, true],
    ['Observaciones', 'observaciones', 2000, true],
@@ -343,7 +343,7 @@ render();
   const missing=required.filter(k=>!Object.prototype.hasOwnProperty.call(x,k) || x[k]===null);
   if(missing.length){
    const warn=document.createElement('p');warn.textContent='Faltan datos originales ('+missing.join(', ')+'). Edición bloqueada para evitar pérdida de información.';
-   editor.append(warn);box.append(edit,editor);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;});
+   editor.append(warn);box.append(edit,editor);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;editor.style.display=editor.hidden?'none':'block';});
   }else{
   const inputs={};
   fields.forEach(([label,key,max,multi])=>{
@@ -368,7 +368,7 @@ render();
    try{window.AndroidRepair.editArchived(text(x.id),d,o,n,t);}
    catch(e){save.disabled=false;status.textContent='No se pudo iniciar la edición.';}
   });
-  editor.append(help,save);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;});
+  editor.append(help,save);edit.addEventListener('click',()=>{editor.hidden=!editor.hidden;editor.style.display=editor.hidden?'none':'block';});
   box.append(edit,editor);
   }
  }

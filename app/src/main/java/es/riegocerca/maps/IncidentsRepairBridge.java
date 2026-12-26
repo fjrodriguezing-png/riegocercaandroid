@@ -116,4 +116,39 @@ public final class IncidentsRepairBridge {
   });
  }
 
+
+ /** Reabre una incidencia solucionada, conservando la fecha y el historial. */
+ @JavascriptInterface public void reopenArchived(String id,String date,String note) {
+  activity.runOnUiThread(() -> {
+   if(id==null || id.isEmpty() || id.length()>180 || id.contains("/")) { result(false,"Identificador no válido.");return; }
+   final String d=date==null?"":date.trim(), n=note==null?"":note.trim();
+   if(!d.matches("\\d{4}-\\d{2}-\\d{2}") || n.isEmpty() || n.length()>2000) { result(false,"Indica fecha y nota (máximo 2000 caracteres).");return; }
+   try { java.text.SimpleDateFormat fmt=new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.ROOT); fmt.setLenient(false);fmt.parse(d); } catch(Exception e) { result(false,"Fecha no válida.");return; }
+   FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
+   if(user==null){result(false,"Inicia sesión.");return;}
+   db.collection("admins").document(user.getUid()).get().addOnSuccessListener(adminDoc -> {
+    if(!Boolean.TRUE.equals(adminDoc.getBoolean("active")) || !"principal".equals(adminDoc.getString("role"))) {
+     result(false,"Solo el administrador principal puede reabrir incidencias.");return;
+    }
+    DocumentReference ref=db.collection("incidencias").document(id);
+    DocumentReference audit=db.collection("historialEstadosIncidencias").document();
+    db.runTransaction(tx -> {
+     DocumentSnapshot incident=tx.get(ref);
+     if(!incident.exists() || !"solucionada".equals(incident.getString("status"))) throw new IllegalStateException("La incidencia no está solucionada.");
+     Map<String,Object> changes=new HashMap<>();
+     changes.put("status","en_reparacion");
+     changes.put("ultimoCambioEstadoAt",FieldValue.serverTimestamp());
+     changes.put("ultimoCambioEstadoFecha",d);
+     changes.put("ultimoCambioEstadoNota",n);
+     changes.put("ultimoCambioEstadoUid",user.getUid());
+     Map<String,Object> history=new HashMap<>();
+     history.put("incidenciaId",id);history.put("estadoAnterior","solucionada");history.put("estadoNuevo","en_reparacion");
+     history.put("fechaIndicada",d);history.put("nota",n);history.put("editorUid",user.getUid());
+     history.put("registradoAt",FieldValue.serverTimestamp());
+     tx.update(ref,changes);tx.set(audit,history);return null;
+    }).addOnSuccessListener(v -> result(true,"Incidencia reabierta. Actualiza la bandeja."))
+      .addOnFailureListener(e -> result(false,"No se pudo reabrir. Revisa las reglas de Firestore."));
+   }).addOnFailureListener(e -> result(false,"No se pudo comprobar la autorización."));
+  });
+ }
 }

@@ -50,7 +50,13 @@ public final class IncidentsRepairBridge {
      Map<String,Object> changes=new HashMap<>();
      changes.put("status",next);
      changes.put("observaciones",observations);
-     changes.put("en_reparacion".equals(next)?"inicioReparacionAt":"solucionadaAt",FieldValue.serverTimestamp());
+     if("en_reparacion".equals(next)) {
+      changes.put("inicioReparacionAt",FieldValue.serverTimestamp());
+      changes.put("inicioReparacionNota",observations);
+     } else {
+      changes.put("solucionadaAt",FieldValue.serverTimestamp());
+      changes.put("solucionadaNota",observations);
+     }
      tx.update(ref,changes);
      return null;
     }).addOnSuccessListener(unused -> result(true,"Estado actualizado."))
@@ -115,8 +121,6 @@ public final class IncidentsRepairBridge {
    }).addOnFailureListener(e -> result(false,"No se pudo comprobar la autorización."));
   });
  }
-
-
  /** Reabre una incidencia solucionada, conservando la fecha y el historial. */
  @JavascriptInterface public void reopenArchived(String id,String date,String note) {
   activity.runOnUiThread(() -> {

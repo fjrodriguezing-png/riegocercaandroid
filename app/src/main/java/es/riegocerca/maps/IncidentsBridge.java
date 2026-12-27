@@ -36,6 +36,26 @@ public final class IncidentsBridge {
             else respond(false,"Cuenta sin permisos de administración.",null);
         }).addOnFailureListener(e -> respond(false,"No se pudo comprobar la autorización.",null));
     }
+    // Firestore Timestamp -> fecha local legible, sin mostrar objetos internos.
+    private static String readableDate(DocumentSnapshot doc, String field) {
+        Object raw = doc.get(field);
+        if (raw == null) return "";
+        java.util.Date date = null;
+        if (raw instanceof com.google.firebase.Timestamp) date = ((com.google.firebase.Timestamp)raw).toDate();
+        else if (raw instanceof java.util.Date) date = (java.util.Date)raw;
+        if (date != null) {
+            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.forLanguageTag("es-ES"));
+            fmt.setTimeZone(java.util.TimeZone.getTimeZone("Europe/Madrid"));
+            return fmt.format(date);
+        }
+        if (raw instanceof String) {
+            String value = ((String)raw).trim();
+            if (value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))
+                return value.substring(8,10)+"/"+value.substring(5,7)+"/"+value.substring(0,4);
+            return value;
+        }
+        return "Fecha no disponible";
+    }
     @JavascriptInterface public void list() {
         activity.runOnUiThread(() -> authorized(user -> db.collection("incidencias")
             .orderBy("createdAt",Query.Direction.DESCENDING).limit(100).get()
@@ -53,6 +73,12 @@ public final class IncidentsBridge {
                         o.put("comunicante",doc.getString("comunicante"));
                         o.put("telefono",doc.getString("telefono"));
                         o.put("responsable",doc.getString("responsable"));
+                          o.put("createdAt",readableDate(doc,"createdAt"));
+                          o.put("asumidaAt",readableDate(doc,"asumidaAt"));
+                          o.put("inicioReparacionAt",readableDate(doc,"inicioReparacionAt"));
+                          o.put("solucionadaAt",readableDate(doc,"solucionadaAt"));
+                          o.put("ultimoCambioEstadoFecha",readableDate(doc,"ultimoCambioEstadoFecha"));
+                          o.put("ultimoCambioEstadoAt",readableDate(doc,"ultimoCambioEstadoAt"));
                         items.put(o);
                     } catch(Exception ignored) { }
                 }

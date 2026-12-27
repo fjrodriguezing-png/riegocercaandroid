@@ -3,12 +3,14 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <queries>
         <package android:name="com.google.android.apps.maps"/>
         <package android:name="com.google.earth"/>
         <package android:name="com.whatsapp"/>
     </queries>
     <application android:label="@string/app_name" android:theme="@style/AppTheme" android:icon="@mipmap/ic_crnl_arqueta_unico" android:roundIcon="@mipmap/ic_crnl_arqueta_unico">
+        <provider android:name=".CRNLNotificationInitProvider" android:authorities="${applicationId}.notificationinit" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

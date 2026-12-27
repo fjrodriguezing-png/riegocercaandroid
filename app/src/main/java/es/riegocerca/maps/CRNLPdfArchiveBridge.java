@@ -125,6 +125,12 @@ public final class CRNLPdfArchiveBridge {
   if(raw instanceof String){String text=((String)raw).trim();if(text.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))return text.substring(8,10)+"/"+text.substring(5,7)+"/"+text.substring(0,4);return text;}
   return "Fecha no disponible";
  }
+ private static Bitmap makeQr(String content) throws Exception {
+  com.google.zxing.common.BitMatrix bits=new com.google.zxing.qrcode.QRCodeWriter().encode(content,com.google.zxing.BarcodeFormat.QR_CODE,320,320);
+  Bitmap result=Bitmap.createBitmap(320,320,Bitmap.Config.ARGB_8888);
+  for(int y=0;y<320;y++)for(int x=0;x<320;x++)result.setPixel(x,y,bits.get(x,y)?0xff000000:0xffffffff);
+  return result;
+ }
  private byte[] buildPdf(DocumentSnapshot incident,DocumentSnapshot photo)throws Exception{
   PdfDocument pdf=new PdfDocument();
   PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(595,842,1).create());
@@ -134,6 +140,11 @@ public final class CRNLPdfArchiveBridge {
   String visibleNumber=value(incident,"numero").trim();
   paint.setTextSize(14);
   if(!visibleNumber.isEmpty()){float width=paint.measureText(visibleNumber);canvas.drawText(visibleNumber,560-width,65,paint);}
+  // Identificador interno, nunca datos personales. La ruta requiere Deep Link registrado en AndroidManifest.
+  String qrTarget="novalimia://incidencia/"+incident.getId();
+  Bitmap qr=makeQr(qrTarget);
+  canvas.drawBitmap(qr,null,new android.graphics.RectF(455,75,555,175),paint);
+  qr.recycle();
   paint.setTextSize(11);paint.setFakeBoldText(false);
   int y=85;
   String[][] rows={{"Número",value(incident,"numero")},{"Referencia",incident.getId()},

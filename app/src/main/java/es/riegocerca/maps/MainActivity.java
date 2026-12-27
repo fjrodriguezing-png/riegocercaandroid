@@ -209,7 +209,40 @@ public class MainActivity extends Activity {
         w.loadUrl(
                 "file:///android_asset/index.html"
         );
+        openQrIncident(getIntent());
     }
+
+    // QR: acceso a una incidencia mediante enlace, solo para administradores autenticados.
+    private void openQrIncident(Intent intent) {
+        if(intent==null || intent.getData()==null)return;
+        Uri uri=intent.getData();
+        if(!"novalimia".equals(uri.getScheme()) || !"incidencia".equals(uri.getHost()))return;
+        java.util.List<String> parts=uri.getPathSegments();
+        if(parts.size()!=1 || parts.get(0).isEmpty() || parts.get(0).length()>180)return;
+        final String id=parts.get(0);
+        com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        if(user==null || user.isAnonymous()) {
+            new android.app.AlertDialog.Builder(this).setTitle("Acceso restringido")
+              .setMessage("Abre Administración e inicia sesión. Después vuelve a escanear el QR.")
+              .setPositiveButton("Entendido",null).show();return;
+        }
+        com.google.firebase.firestore.FirebaseFirestore db=com.google.firebase.firestore.FirebaseFirestore.getInstance();
+        db.collection("admins").document(user.getUid()).get().addOnSuccessListener(admin -> {
+            String role=admin.getString("role");
+            if(!Boolean.TRUE.equals(admin.getBoolean("active")) || !("admin".equals(role)||"principal".equals(role))){
+                new android.app.AlertDialog.Builder(this).setMessage("No tienes acceso de administrador.").setPositiveButton("Cerrar",null).show();return;
+            }
+            db.collection("incidencias").document(id).get().addOnSuccessListener(doc -> {
+                if(!doc.exists()){new android.app.AlertDialog.Builder(this).setMessage("Incidencia no encontrada.").setPositiveButton("Cerrar",null).show();return;}
+                String number=doc.getString("numero");
+                String body="Número: "+(number==null?id:number)+"\nElemento: "+safeQr(doc.getString("elemento"))+"\nEstado: "+safeQr(doc.getString("status"))+"\nDescripción: "+safeQr(doc.getString("descripcion"))+"\nObservaciones: "+safeQr(doc.getString("observaciones"));
+                new android.app.AlertDialog.Builder(this).setTitle("Ficha de incidencia").setMessage(body).setPositiveButton("Cerrar",null).show();
+            }).addOnFailureListener(e -> new android.app.AlertDialog.Builder(this).setMessage("No se pudo consultar la incidencia.").setPositiveButton("Cerrar",null).show());
+        }).addOnFailureListener(e -> new android.app.AlertDialog.Builder(this).setMessage("No se pudo comprobar el acceso.").setPositiveButton("Cerrar",null).show());
+    }
+    private static String safeQr(String value){return value==null?"":value;}
+    @Override
+    protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);openQrIncident(intent);}
 
     @Override
     protected void onActivityResult(

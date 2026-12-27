@@ -115,15 +115,29 @@ public final class CRNLPdfArchiveBridge {
    }catch(Exception e){activity.runOnUiThread(()->{busy=false;status("No se pudo generar el PDF.");});}
   }).start();
  }
+ private static String readableDate(DocumentSnapshot doc,String key){
+  Object raw=doc.get(key);
+  if(raw==null)return "";
+  java.util.Date date=null;
+  if(raw instanceof com.google.firebase.Timestamp)date=((com.google.firebase.Timestamp)raw).toDate();
+  else if(raw instanceof java.util.Date)date=(java.util.Date)raw;
+  if(date!=null){java.text.SimpleDateFormat fmt=new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm",Locale.forLanguageTag("es-ES"));fmt.setTimeZone(java.util.TimeZone.getTimeZone("Europe/Madrid"));return fmt.format(date);}
+  if(raw instanceof String){String text=((String)raw).trim();if(text.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))return text.substring(8,10)+"/"+text.substring(5,7)+"/"+text.substring(0,4);return text;}
+  return "Fecha no disponible";
+ }
  private byte[] buildPdf(DocumentSnapshot incident,DocumentSnapshot photo)throws Exception{
   PdfDocument pdf=new PdfDocument();
   PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(595,842,1).create());
   Canvas canvas=page.getCanvas();Paint paint=new Paint(3);paint.setColor(0xff173e55);
-  paint.setTextSize(19);paint.setFakeBoldText(true);canvas.drawText("NOVA LIMIA - FICHA DE INCIDENCIA",35,48,paint);
+  paint.setTextSize(19);paint.setFakeBoldText(true);canvas.drawText("NOVA LIMIA",35,42,paint);
+  paint.setTextSize(15);canvas.drawText("FICHA DE INCIDENCIA",35,65,paint);
+  String visibleNumber=value(incident,"numero").trim();
+  paint.setTextSize(14);
+  if(!visibleNumber.isEmpty()){float width=paint.measureText(visibleNumber);canvas.drawText(visibleNumber,560-width,65,paint);}
   paint.setTextSize(11);paint.setFakeBoldText(false);
   int y=85;
-  String[][] rows={{"Número",value(incident,"numero").replace('/', '-')},{"Referencia",incident.getId()},
-   {"Fecha",value(incident,"createdAt")},{"Elemento",value(incident,"elemento")},
+  String[][] rows={{"Número",value(incident,"numero")},{"Referencia",incident.getId()},
+   {"Fecha",readableDate(incident,"createdAt")},{"Elemento",value(incident,"elemento")},
    {"Estado",value(incident,"status")},{"Tipo",value(incident,"tipo")},
    {"Urgencia",value(incident,"urgencia")},{"Comunicante",value(incident,"comunicante")},
    {"Teléfono",value(incident,"telefono")},{"Responsable",value(incident,"responsable")},

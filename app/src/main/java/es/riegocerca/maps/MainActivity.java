@@ -562,6 +562,11 @@ public class MainActivity extends Activity {
                 y,
                 h
         );
+        String numeroVisible = d.optString("number", "");
+        if (!numeroVisible.isEmpty()) {
+            float anchoNumero = h.measureText(numeroVisible);
+            c.drawText(numeroVisible, 545 - anchoNumero, y, h);
+        }
 
         y += 28;
 

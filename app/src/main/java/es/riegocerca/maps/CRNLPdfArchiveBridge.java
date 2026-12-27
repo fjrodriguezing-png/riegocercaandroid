@@ -185,7 +185,7 @@ public final class CRNLPdfArchiveBridge {
    }
    p.y+=12;p.line("Fotografia:",35,520,11,true);
    String b64=photo.exists()?photo.getString("base64"):null;
-   if(b64!=null&&b64.length()<=120000){byte[] data=Base64.decode(b64,Base64.DEFAULT);image=BitmapFactory.decodeByteArray(data,0,data.length());}
+   if(b64!=null&&b64.length()<=120000){byte[] data=Base64.decode(b64,Base64.DEFAULT);image=BitmapFactory.decodeByteArray(data,0,data.length);}
    if(image==null){p.line("Sin fotografia disponible",35,520,10,false);}else{
     float scale=Math.min(520f/image.getWidth(),650f/image.getHeight());float h=image.getHeight()*scale;float w=image.getWidth()*scale;
     p.space(h+10);p.canvas.drawBitmap(image,null,new android.graphics.RectF(35,p.y,35+w,p.y+h),p.paint);p.y+=h+10;
